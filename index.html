@@ -80,7 +80,7 @@
                 </button>
                 <button id="tab-manage" onclick="switchMode('manage')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
                     <i data-lucide="book-open" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">Kho từ (<span id="deck-count-badge">108</span>)</span>
+                    <span class="hidden sm:inline">Kho từ (<span id="deck-count-badge">106</span>)</span>
                     <span class="sm:hidden">Từ vựng</span>
                 </button>
             </nav>
@@ -158,13 +158,13 @@
             <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-1.5" id="quiz-filter-pills">
                     <button onclick="setDeckFilter('all')" data-filter="all" class="filter-pill px-3 py-1 rounded-lg text-xs font-semibold transition-all bg-indigo-600 text-white shadow-sm">
-                        Tất cả (<span id="count-all">108</span>)
+                        Tất cả (<span id="count-all">106</span>)
                     </button>
                     <button onclick="setDeckFilter('mistakes')" data-filter="mistakes" class="filter-pill px-3 py-1 rounded-lg text-xs font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">
                         Từ làm sai (<span id="count-mistakes-pill">0</span>)
                     </button>
                 </div>
-                <span id="active-deck-label" class="text-xs text-slate-400 font-medium">Đang ôn: Toàn bộ 108 từ</span>
+                <span id="active-deck-label" class="text-xs text-slate-400 font-medium">Đang ôn: Toàn bộ 106 từ</span>
             </div>
         </div>
 
@@ -343,12 +343,12 @@
                 <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col">
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-3 border-b border-slate-100 dark:border-slate-800">
                         <div>
-                            <h3 class="font-bold text-base">Danh sách từ vựng hiện tại (<span id="manage-total-count">108</span>)</h3>
+                            <h3 class="font-bold text-base">Danh sách từ vựng hiện tại (<span id="manage-total-count">106</span>)</h3>
                             <p class="text-xs text-slate-400">Dữ liệu tự động lưu trên trình duyệt của bạn</p>
                         </div>
                         <div class="flex items-center gap-2">
                             <button onclick="resetToDefaultDeck()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
-                                Khôi phục 108 từ mẫu
+                                Khôi phục 106 từ mẫu
                             </button>
                             <button onclick="clearMistakes()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 transition-colors">
                                 Xóa lịch sử sai
@@ -359,7 +359,7 @@
                     <!-- Manager Filter Tabs (All & Mistakes Only) -->
                     <div class="flex flex-wrap items-center gap-1.5 mb-3">
                         <button onclick="setManageFilter('all')" data-mfilter="all" class="mfilter-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white">
-                            Tất cả (<span id="mcount-all">108</span>)
+                            Tất cả (<span id="mcount-all">106</span>)
                         </button>
                         <button onclick="setManageFilter('mistakes')" data-mfilter="mistakes" class="mfilter-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-rose-600 dark:text-rose-400">
                             Từ làm sai (<span id="mcount-mistakes">0</span>)
@@ -403,128 +403,134 @@
     <!-- Application Logic -->
     <script>
         // ==========================================
-        // 1. DEFAULT VOCABULARY DATA (108 WORDS - DEDUPLICATED)
+        // 1. DEFAULT VOCABULARY DATA (106 WORDS - DEDUPLICATED)
         // ==========================================
         const STORAGE_KEYS = {
-            DECK: 'toeic_vocab_unified_v5',
-            MISTAKES: 'toeic_mistakes_unified_v5',
-            SCORE: 'toeic_score_unified_v5'
+            DECK: 'toeic_vocab_unified_v6',
+            MISTAKES: 'toeic_mistakes_unified_v6',
+            SCORE: 'toeic_score_unified_v6'
         };
 
         const DEFAULT_VOCAB = [
-            // DAY 7 (35 words)
-            { id: 'd7-1', en: 'mayor', vi: 'thị trưởng', pos: 'Danh từ' },
-            { id: 'd7-2', en: 'borrow', vi: 'vay, mượn', pos: 'Động từ' },
-            { id: 'd7-3', en: 'measure', vi: 'đo lường, biện pháp', pos: 'Động từ / Danh từ' },
-            { id: 'd7-4', en: 'process', vi: 'quy trình, xử lý', pos: 'Danh từ / Động từ' },
-            { id: 'd7-5', en: 'reimburse', vi: 'hoàn tiền, bồi hoàn', pos: 'Động từ' },
-            { id: 'd7-6', en: 'nearby', vi: 'gần đây, lân cận', pos: 'Tính từ / Trạng từ' },
-            { id: 'd7-7', en: 'manuscript', vi: 'bản thảo', pos: 'Danh từ' },
-            { id: 'd7-8', en: 'stationery', vi: 'văn phòng phẩm', pos: 'Danh từ' },
-            { id: 'd7-9', en: 'insulation', vi: 'vật liệu cách nhiệt', pos: 'Danh từ' },
-            { id: 'd7-10', en: 'upcoming', vi: 'sắp tới', pos: 'Tính từ' },
-            { id: 'd7-11', en: 'ingredient', vi: 'nguyên liệu, thành phần', pos: 'Danh từ' },
-            { id: 'd7-12', en: 'estimate', vi: 'ước tính, bản dự toán', pos: 'Động từ / Danh từ' },
-            { id: 'd7-13', en: 'terminal', vi: 'nhà ga, trạm cuối', pos: 'Danh từ' },
-            { id: 'd7-14', en: 'operate', vi: 'vận hành, hoạt động', pos: 'Động từ' },
-            { id: 'd7-15', en: 'departure', vi: 'sự khởi hành', pos: 'Danh từ' },
-            { id: 'd7-16', en: 'light bulb', vi: 'bóng đèn', pos: 'Danh từ' },
-            { id: 'd7-17', en: 'reference', vi: 'sự tham khảo, thư giới thiệu', pos: 'Danh từ' },
-            { id: 'd7-18', en: 'spacious', vi: 'rộng rãi', pos: 'Tính từ' },
-            { id: 'd7-19', en: 'carpet', vi: 'thảm trải sàn', pos: 'Danh từ' },
-            { id: 'd7-20', en: 'regulation', vi: 'quy định, điều lệ', pos: 'Danh từ' },
-            { id: 'd7-21', en: 'mop', vi: 'cây lau nhà, lau sàn', pos: 'Danh từ / Động từ' },
-            { id: 'd7-22', en: 'campaign', vi: 'chiến dịch', pos: 'Danh từ' },
-            { id: 'd7-23', en: 'prefer', vi: 'thích hơn', pos: 'Động từ' },
-            { id: 'd7-24', en: 'reasonable', vi: 'hợp lý, phải chăng', pos: 'Tính từ' },
-            { id: 'd7-25', en: 'present', vi: 'trình bày, hiện tại', pos: 'Động từ / Tính từ' },
-            { id: 'd7-26', en: 'analysis', vi: 'sự phân tích', pos: 'Danh từ' },
-            { id: 'd7-27', en: 'participate', vi: 'tham gia', pos: 'Động từ' },
-            { id: 'd7-28', en: 'potential', vi: 'tiềm năng', pos: 'Tính từ' },
-            { id: 'd7-29', en: 'cash register', vi: 'máy tính tiền', pos: 'Danh từ' },
-            { id: 'd7-30', en: 'election', vi: 'cuộc bầu cử', pos: 'Danh từ' },
-            { id: 'd7-31', en: 'volunteer', vi: 'tình nguyện viên, tình nguyện', pos: 'Danh từ / Động từ' },
-            { id: 'd7-32', en: 'catalog', vi: 'danh mục sản phẩm', pos: 'Danh từ' },
-            { id: 'd7-33', en: 'business card', vi: 'danh thiếp', pos: 'Danh từ' },
-            { id: 'd7-34', en: 'specific', vi: 'cụ thể', pos: 'Tính từ' },
-            { id: 'd7-35', en: 'representative', vi: 'người đại diện', pos: 'Danh từ' },
+            // Ảnh 1
+            { id: 'v-1', en: 'expansion', vi: 'sự mở rộng', pos: 'Danh từ' },
+            { id: 'v-2', en: 'distinguished', vi: 'ưu tú, kiệt xuất', pos: 'Tính từ' },
+            { id: 'v-3', en: 'complaint', vi: 'lời phàn nàn', pos: 'Danh từ' },
+            { id: 'v-4', en: 'publish', vi: 'xuất bản', pos: 'Động từ' },
+            { id: 'v-5', en: 'strict', vi: 'khắt khe, nghiêm ngặt', pos: 'Tính từ' },
+            { id: 'v-6', en: 'indicate', vi: 'chỉ ra, cho thấy', pos: 'Động từ' },
+            { id: 'v-7', en: 'rigorous', vi: 'nghiêm ngặt, chặt chẽ', pos: 'Tính từ' },
+            { id: 'v-8', en: 'release', vi: 'phát hành', pos: 'Động từ' },
+            { id: 'v-9', en: 'track', vi: 'theo dõi', pos: 'Động từ' },
+            { id: 'v-10', en: 'appoint', vi: 'bổ nhiệm', pos: 'Động từ' },
+            { id: 'v-11', en: 'contribute', vi: 'đóng góp', pos: 'Động từ' },
+            { id: 'v-12', en: 'exceed', vi: 'vượt quá', pos: 'Động từ' },
+            { id: 'v-13', en: 'charge', vi: 'tính phí, sạc điện, giá, chi phí', pos: 'Động từ / Danh từ' },
+            { id: 'v-14', en: 'fluent', vi: 'lưu loát, trôi chảy', pos: 'Tính từ' },
+            { id: 'v-15', en: 'mandatory', vi: 'bắt buộc', pos: 'Tính từ' },
 
-            // DAY 9 FULL (35 words)
-            { id: 'd9-28', en: 'approximately', vi: 'xấp xỉ, khoảng chừng', pos: 'Trạng từ' },
-            { id: 'd9-29', en: 'quarterly', vi: 'hàng quý', pos: 'Tính từ / Trạng từ' },
-            { id: 'd9-30', en: 'fashionable', vi: 'hợp thời trang, sành điệu', pos: 'Tính từ' },
-            { id: 'd9-31', en: 'talented', vi: 'có tài năng', pos: 'Tính từ' },
-            { id: 'd9-32', en: 'stove', vi: 'bếp lò, bếp nấu', pos: 'Danh từ' },
-            { id: 'd9-33', en: 'attendance', vi: 'sự tham gia, sự có mặt', pos: 'Danh từ' },
-            { id: 'd9-34', en: 'impressive', vi: 'gây ấn tượng', pos: 'Tính từ' },
-            { id: 'd9-35', en: 'trade show', vi: 'triển lãm thương mại, hội chợ', pos: 'Danh từ' },
-            { id: 'd9-36', en: 'announcement', vi: 'thông báo', pos: 'Danh từ' },
-            { id: 'd9-37', en: 'signature', vi: 'chữ ký, đặc trưng', pos: 'Danh từ / Tính từ' },
-            { id: 'd9-38', en: 'relevant', vi: 'có liên quan, thích hợp', pos: 'Tính từ' },
-            { id: 'd9-39', en: 'lately', vi: 'gần đây, dạo này', pos: 'Trạng từ' },
-            { id: 'd9-40', en: 'database', vi: 'cơ sở dữ liệu', pos: 'Danh từ' },
-            { id: 'd9-41', en: 'earnings', vi: 'thu nhập, lợi nhuận', pos: 'Danh từ' },
-            { id: 'd9-42', en: 'publish', vi: 'xuất bản, công bố', pos: 'Động từ' },
-            { id: 'd9-43', en: 'plastic', vi: 'nhựa', pos: 'Danh từ / Tính từ' },
-            { id: 'd9-44', en: 'adjust', vi: 'điều chỉnh', pos: 'Động từ' },
-            { id: 'd9-45', en: 'patient', vi: 'kiên nhẫn, bệnh nhân', pos: 'Tính từ / Danh từ' },
-            { id: 'd9-46', en: 'itinerary', vi: 'lịch trình chuyến đi', pos: 'Danh từ' },
-            { id: 'd9-47', en: 'luncheon', vi: 'bữa tiệc trưa trang trọng', pos: 'Danh từ' },
-            { id: 'd9-48', en: 'inventory', vi: 'hàng tồn kho, sự kiểm kê', pos: 'Danh từ' },
-            { id: 'd9-49', en: 'orientation', vi: 'buổi định hướng, sự định hướng', pos: 'Danh từ' },
-            { id: 'd9-50', en: 'retreat', vi: 'kỳ nghỉ dưỡng', pos: 'Danh từ' },
-            { id: 'd9-51', en: 'loan', vi: 'khoản vay, sự vay mượn', pos: 'Danh từ' },
-            { id: 'd9-52', en: 'insurance', vi: 'bảo hiểm', pos: 'Danh từ' },
-            { id: 'd9-53', en: 'fill', vi: 'làm đầy, lấp đầy', pos: 'Động từ' },
-            { id: 'd9-54', en: 'deserve', vi: 'xứng đáng', pos: 'Động từ' },
-            { id: 'd9-55', en: 'groceries', vi: 'hàng tạp hóa', pos: 'Danh từ' },
-            { id: 'd9-56', en: 'consideration', vi: 'sự cân nhắc', pos: 'Danh từ' },
-            { id: 'd9-57', en: 'appropriate', vi: 'thích hợp, phù hợp', pos: 'Tính từ' },
-            { id: 'd9-58', en: 'complicated', vi: 'phức tạp', pos: 'Tính từ' },
-            { id: 'd9-59', en: 'shred', vi: 'cắt nhỏ, xé vụn', pos: 'Động từ' },
-            { id: 'd9-60', en: 'promotion', vi: 'sự thăng chức, khuyến mãi', pos: 'Danh từ' },
-            { id: 'd9-61', en: 'commercial', vi: 'quảng cáo, thương mại', pos: 'Danh từ / Tính từ' },
-            { id: 'd9-62', en: 'reliable', vi: 'đáng tin cậy', pos: 'Tính từ' },
+            // Ảnh 2 & 3
+            { id: 'v-16', en: 'charity', vi: 'từ thiện', pos: 'Danh từ' },
+            { id: 'v-17', en: 'valid', vi: 'có hiệu lực, hợp lệ', pos: 'Tính từ' },
+            { id: 'v-18', en: 'defective', vi: 'lỗi, hỏng', pos: 'Tính từ' },
+            { id: 'v-19', en: 'representative', vi: 'người đại diện', pos: 'Danh từ' },
+            { id: 'v-20', en: 'reputation', vi: 'danh tiếng', pos: 'Danh từ' },
+            { id: 'v-21', en: 'enroll', vi: 'ghi danh, đăng kí, nhập học', pos: 'Động từ' },
+            { id: 'v-22', en: 'complimentary', vi: 'miễn phí, tặng kèm', pos: 'Tính từ' },
+            { id: 'v-23', en: 'substantial', vi: 'đáng kể, quan trọng', pos: 'Tính từ' },
+            { id: 'v-24', en: 'adapt', vi: 'thích nghi, thích ứng', pos: 'Động từ' },
+            { id: 'v-25', en: 'praise', vi: 'khen ngợi', pos: 'Động từ' },
+            { id: 'v-26', en: 'immediately', vi: 'ngay lập tức', pos: 'Trạng từ' },
+            { id: 'v-27', en: 'demonstrate', vi: 'thể hiện, chứng minh', pos: 'Động từ' },
+            { id: 'v-28', en: 'qualified', vi: 'đủ điều kiện', pos: 'Tính từ' },
+            { id: 'v-29', en: 'fundraiser', vi: 'buổi gây quỹ', pos: 'Danh từ' },
+            { id: 'v-30', en: 'prestigious', vi: 'uy tín, danh giá', pos: 'Tính từ' },
+            { id: 'v-31', en: 'proceed', vi: 'tiếp tục, tiến hành', pos: 'Động từ' },
+            { id: 'v-32', en: 'procedure', vi: 'thủ tục, quy trình', pos: 'Danh từ' },
+            { id: 'v-33', en: 'component', vi: 'thành phần, bộ phận', pos: 'Danh từ' },
+            { id: 'v-34', en: 'represent', vi: 'đại diện', pos: 'Động từ' },
+            { id: 'v-35', en: 'implement', vi: 'thi hành, thực hiện', pos: 'Động từ' },
 
-            // SUPPLEMENTARY WORDS (38 unique words)
-            { id: 'ext-1', en: 'legal', vi: 'pháp lý, hợp pháp', pos: 'Tính từ' },
-            { id: 'ext-2', en: 'consult', vi: 'hỏi ý kiến, tham khảo', pos: 'Động từ' },
-            { id: 'ext-3', en: 'architecture', vi: 'kiến trúc', pos: 'Danh từ' },
-            { id: 'ext-4', en: 'concerned', vi: 'lo lắng', pos: 'Tính từ' },
-            { id: 'ext-6', en: 'journalist', vi: 'nhà báo', pos: 'Danh từ' },
-            { id: 'ext-7', en: 'mention', vi: 'đề cập', pos: 'Động từ' },
-            { id: 'ext-8', en: 'renovation', vi: 'sự cải tạo', pos: 'Danh từ' },
-            { id: 'ext-9', en: 'encourage', vi: 'khuyến khích, động viên', pos: 'Động từ' },
-            { id: 'ext-10', en: 'package', vi: 'gói hàng', pos: 'Danh từ' },
-            { id: 'ext-11', en: 'request', vi: 'yêu cầu', pos: 'Danh từ' },
-            { id: 'ext-12', en: 'fulfill', vi: 'hoàn thành, đáp ứng', pos: 'Động từ' },
-            { id: 'ext-13', en: 'host', vi: 'tổ chức, đăng cai', pos: 'Động từ' },
-            { id: 'ext-14', en: 'imply', vi: 'ngụ ý, ám chỉ', pos: 'Động từ' },
-            { id: 'ext-15', en: 'medication', vi: 'thuốc thang, dược phẩm', pos: 'Danh từ' },
-            { id: 'ext-16', en: 'dosage', vi: 'liều thuốc', pos: 'Danh từ' },
-            { id: 'ext-17', en: 'executive', vi: 'giám đốc điều hành', pos: 'Danh từ' },
-            { id: 'ext-18', en: 'generate', vi: 'tạo ra, sản xuất ra', pos: 'Động từ' },
-            { id: 'ext-19', en: 'tourism', vi: 'ngành du lịch', pos: 'Danh từ' },
-            { id: 'ext-20', en: 'preserve', vi: 'bảo tồn, giữ gìn', pos: 'Động từ' },
-            { id: 'ext-21', en: 'value', vi: 'giá trị', pos: 'Danh từ' },
-            { id: 'ext-22', en: 'permit', vi: 'giấy phép, cho phép', pos: 'Danh từ / Động từ' },
-            { id: 'ext-23', en: 'real estate', vi: 'bất động sản', pos: 'Danh từ' },
-            { id: 'ext-24', en: 'automobile', vi: 'xe ô tô', pos: 'Danh từ' },
-            { id: 'ext-26', en: 'scene', vi: 'cảnh phim', pos: 'Danh từ' },
-            { id: 'ext-27', en: 'souvenir', vi: 'đồ lưu niệm', pos: 'Danh từ' },
-            { id: 'ext-28', en: 'prescription', vi: 'đơn thuốc', pos: 'Danh từ' },
-            { id: 'ext-29', en: 'allergy', vi: 'bệnh dị ứng', pos: 'Danh từ' },
-            { id: 'ext-30', en: 'vacant', vi: 'trống, bỏ trống', pos: 'Tính từ' },
-            { id: 'ext-31', en: 'avoid', vi: 'tránh', pos: 'Động từ' },
-            { id: 'ext-32', en: 'oversight', vi: 'sơ suất', pos: 'Danh từ' },
-            { id: 'ext-33', en: 'compliance', vi: 'sự tuân thủ', pos: 'Danh từ' },
-            { id: 'ext-34', en: 'term', vi: 'điều khoản', pos: 'Danh từ' },
-            { id: 'ext-35', en: 'disclose', vi: 'tiết lộ', pos: 'Động từ' },
-            { id: 'ext-36', en: 'suspend', vi: 'đình chỉ, tạm dừng, treo lên', pos: 'Động từ' },
-            { id: 'ext-37', en: 'bank teller', vi: 'giao dịch viên ngân hàng', pos: 'Danh từ' },
-            { id: 'ext-38', en: 'regulator', vi: 'cơ quan quản lý', pos: 'Danh từ' },
-            { id: 'ext-39', en: 'fine', vi: 'phạt (tiền)', pos: 'Động từ' },
-            { id: 'ext-40', en: 'issue', vi: 'cấp, phát hành', pos: 'Động từ' }
+            // Ảnh 4
+            { id: 'v-36', en: 'several', vi: 'một vài', pos: 'Tính từ' },
+            { id: 'v-37', en: 'rely', vi: 'phụ thuộc', pos: 'Động từ' },
+            { id: 'v-38', en: 'outline', vi: 'phác thảo, dàn ý', pos: 'Động từ / Danh từ' },
+            { id: 'v-39', en: 'formerly', vi: 'trước đây', pos: 'Trạng từ' },
+            { id: 'v-40', en: 'rigid', vi: 'cứng rắn', pos: 'Tính từ' },
+            { id: 'v-41', en: 'specify', vi: 'chỉ rõ', pos: 'Động từ' },
+            { id: 'v-42', en: 'mayor', vi: 'thị trưởng', pos: 'Danh từ' },
+            { id: 'v-43', en: 'desired', vi: 'mong muốn', pos: 'Tính từ' },
+            { id: 'v-44', en: 'separate', vi: 'riêng biệt, tách biệt', pos: 'Tính từ' },
+            { id: 'v-45', en: 'priority', vi: 'sự ưu tiên', pos: 'Danh từ' },
+            { id: 'v-46', en: 'debate', vi: 'cuộc tranh luận', pos: 'Danh từ' },
+            { id: 'v-47', en: 'metropolitan', vi: 'đô thị', pos: 'Tính từ' },
+            { id: 'v-48', en: 'migrate', vi: 'di trú, di cư, chuyển dữ liệu', pos: 'Động từ' },
+            { id: 'v-49', en: 'inherit', vi: 'thừa hưởng, thừa kế', pos: 'Động từ' },
+            { id: 'v-50', en: 'frequently', vi: 'thường xuyên', pos: 'Trạng từ' },
+            { id: 'v-51', en: 'notify', vi: 'thông báo', pos: 'Động từ' },
+
+            // Ảnh 5
+            { id: 'v-52', en: 'container', vi: 'thùng chứa, hộp đựng', pos: 'Danh từ' },
+            { id: 'v-53', en: 'issue', vi: 'vấn đề, số báo, cấp, phát hành', pos: 'Danh từ / Động từ' },
+            { id: 'v-54', en: 'publication', vi: 'sự xuất bản, ấn phẩm', pos: 'Danh từ' },
+            { id: 'v-55', en: 'conduct', vi: 'tiến hành, thực hiện', pos: 'Động từ' },
+            { id: 'v-56', en: 'evaluate', vi: 'đánh giá', pos: 'Động từ' },
+            { id: 'v-57', en: 'ferry', vi: 'phà', pos: 'Danh từ' },
+            { id: 'v-58', en: 'collaborate', vi: 'hợp tác', pos: 'Động từ' },
+            { id: 'v-59', en: 'assortment', vi: 'sự tổng hợp, sự phân loại', pos: 'Danh từ' },
+            { id: 'v-60', en: 'courteous', vi: 'lịch sự, nhã nhặn', pos: 'Tính từ' },
+            { id: 'v-61', en: 'concerning', vi: 'về, liên quan đến', pos: 'Giới từ' },
+            { id: 'v-62', en: 'durable', vi: 'bền bỉ', pos: 'Tính từ' },
+            { id: 'v-63', en: 'stabilize', vi: 'làm ổn định', pos: 'Động từ' },
+            { id: 'v-64', en: 'repeatedly', vi: 'lặp đi lặp lại', pos: 'Trạng từ' },
+            { id: 'v-65', en: 'constructive', vi: 'mang tính xây dựng, hữu ích', pos: 'Tính từ' },
+            { id: 'v-66', en: 'emphasis', vi: 'sự nhấn mạnh', pos: 'Danh từ' },
+            { id: 'v-67', en: 'regarding', vi: 'về, liên quan đến', pos: 'Giới từ' },
+            { id: 'v-68', en: 'consecutive', vi: 'liên tục, liên tiếp', pos: 'Tính từ' },
+            { id: 'v-69', en: 'estimate', vi: 'ước tính, sự ước tính', pos: 'Động từ / Danh từ' },
+            { id: 'v-70', en: 'sufficient', vi: 'đủ, đầy đủ', pos: 'Tính từ' },
+
+            // Ảnh 6
+            { id: 'v-71', en: 'require', vi: 'yêu cầu, đòi hỏi', pos: 'Động từ' },
+            { id: 'v-72', en: 'acknowledge', vi: 'thừa nhận, công nhận', pos: 'Động từ' },
+            { id: 'v-73', en: 'ease', vi: 'làm dịu, làm giảm', pos: 'Động từ' },
+            { id: 'v-74', en: 'merge', vi: 'sáp nhập', pos: 'Động từ' },
+            { id: 'v-75', en: 'numerous', vi: 'nhiều', pos: 'Tính từ' },
+            { id: 'v-76', en: 'eventual', vi: 'cuối cùng, rốt cuộc', pos: 'Tính từ' },
+            { id: 'v-77', en: 'landscape', vi: 'cảnh quan, phong cảnh', pos: 'Danh từ' },
+            { id: 'v-78', en: 'continually', vi: 'liên tục', pos: 'Trạng từ' },
+            { id: 'v-79', en: 'assembly', vi: 'sự lắp ráp, hội đồng', pos: 'Danh từ' },
+            { id: 'v-80', en: 'prevent', vi: 'ngăn chặn', pos: 'Động từ' },
+            { id: 'v-81', en: 'essential', vi: 'cần thiết, thiết yếu', pos: 'Tính từ' },
+            { id: 'v-82', en: 'brochure', vi: 'tờ rơi, sách quảng cáo', pos: 'Danh từ' },
+            { id: 'v-83', en: 'replacement', vi: 'sự thay thế, vật thay thế', pos: 'Danh từ' },
+            { id: 'v-84', en: 'accomplishment', vi: 'sự hoàn thành, thành tựu', pos: 'Danh từ' },
+            { id: 'v-85', en: 'attraction', vi: 'sự thu hút, danh lam thắng cảnh', pos: 'Danh từ' },
+            { id: 'v-86', en: 'destination', vi: 'điểm đến', pos: 'Danh từ' },
+            { id: 'v-87', en: 'intention', vi: 'ý định', pos: 'Danh từ' },
+            { id: 'v-88', en: 'merchant', vi: 'thương gia, nhà buôn', pos: 'Danh từ' },
+            { id: 'v-89', en: 'succeed', vi: 'thành công, kế nghiệp', pos: 'Động từ' },
+
+            // Ảnh 7
+            { id: 'v-90', en: 'persuade', vi: 'thuyết phục', pos: 'Động từ' },
+            { id: 'v-91', en: 'lease', vi: 'hợp đồng cho thuê, cho thuê', pos: 'Danh từ / Động từ' },
+            { id: 'v-92', en: 'simultaneously', vi: 'đồng thời, cùng lúc', pos: 'Trạng từ' },
+            { id: 'v-93', en: 'rug', vi: 'tấm thảm', pos: 'Danh từ' },
+            { id: 'v-94', en: 'doorknob', vi: 'tay nắm cửa', pos: 'Danh từ' },
+            { id: 'v-95', en: 'lamppost', vi: 'cột đèn đường', pos: 'Danh từ' },
+            { id: 'v-96', en: 'patio', vi: 'hiên nhà, sân hiên', pos: 'Danh từ' },
+            { id: 'v-97', en: 'regulation', vi: 'quy định', pos: 'Danh từ' },
+            { id: 'v-98', en: 'elevator', vi: 'thang máy', pos: 'Danh từ' },
+            { id: 'v-99', en: 'invitation', vi: 'lời mời, thiệp mời', pos: 'Danh từ' },
+            { id: 'v-100', en: 'conserve', vi: 'bảo tồn, giữ gìn', pos: 'Động từ' },
+            { id: 'v-101', en: 'incur', vi: 'gánh chịu, phát sinh', pos: 'Động từ' },
+            { id: 'v-102', en: 'integral', vi: 'quan trọng, thiết yếu', pos: 'Tính từ' },
+            { id: 'v-103', en: 'adequate', vi: 'đầy đủ', pos: 'Tính từ' },
+            { id: 'v-104', en: 'scatter', vi: 'rải rác', pos: 'Động từ' },
+            { id: 'v-105', en: 'dedicate', vi: 'cống hiến, dành cho', pos: 'Động từ' },
+            { id: 'v-106', en: 'abundant', vi: 'dồi dào, phong phú', pos: 'Tính từ' },
+            { id: 'v-107', en: 'malfunction', vi: 'sự trục trặc', pos: 'Danh từ' },
+            { id: 'v-108', en: 'expedite', vi: 'xúc tiến, đẩy nhanh', pos: 'Động từ' }
         ];
 
         // ==========================================
