@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VocabTriad — Học từ vựng TOEIC</title>
+  <!-- Google Fonts: Inter & Be Vietnam Pro -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* 3D Flashcard flip */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+
+    /* Shake animation for wrong match */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease-in-out;
+    }
+
+    /* Fade in for tabs & modals */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    /* Smooth scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.55);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased transition-colors duration-200">
+
+  <!-- Toast Container (thay thế hoàn toàn alert) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- Custom Confirm Modal (thay thế hoàn toàn confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fade-in">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900 dark:text-white mb-2">Xác nhận</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2.5">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Hủy</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700">Đồng ý</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Word Modal -->
+  <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <form id="edit-word-form" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white">Chỉnh sửa từ vựng</h3>
+        <button type="button" id="edit-close-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <input type="hidden" id="edit-id" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Từ tiếng Anh *</label>
+          <input id="edit-en" type="text" required class="w-full px-3 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Phiên âm IPA</label>
+          <input id="edit-ipa" type="text" placeholder="/.../" class="w-full px-3 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Loại từ *</label>
+          <input id="edit-pos" type="text" required placeholder="n, v, adj, adv, prep, phrV..." class="w-full px-3 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nhóm / Day</label>
+          <input id="edit-day" type="text" placeholder="Day 13, Tự thêm..." class="w-full px-3 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nghĩa tiếng Việt *</label>
+        <input id="edit-vi" type="text" required class="w-full px-3 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+      </div>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button type="button" id="edit-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Hủy</button>
+        <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-brand-600 text-white hover:bg-brand-700">Lưu thay đổi</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-[1180px] mx-auto px-4 sm:px-6 pt-3 pb-2 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-500 text-white flex items-center justify-center font-extrabold text-base shadow-sm shrink-0">
+            VT
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">VocabTriad</h1>
+              <span id="header-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 border border-brand-100 dark:border-brand-800">
+                120 từ · Day 13, 15, 17
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Luyện từ vựng TOEIC thông minh · Lưu cục bộ</p>
+          </div>
+        </div>
+
+        <!-- Global Scope Pills (CHỈ 2 nút: Tất cả / Từ làm sai) + Theme Toggle -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" role="group" aria-label="Phạm vi luyện tập">
+            <button id="global-scope-all" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5">
+              <span>Tất cả</span>
+              <span id="global-count-all" class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">120</span>
+            </button>
+            <button id="global-scope-missed" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5">
+              <span>Từ làm sai</span>
+              <span id="global-count-missed" class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200">0</span>
+            </button>
+          </div>
+
+          <button id="theme-toggle" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors" aria-label="Chuyển đổi giao diện Sáng / Tối">
+            <span id="theme-icon">🌙</span>
+            <span id="theme-label" class="hidden sm:inline">Tối</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Navigation Tabs -->
+      <nav class="overflow-x-auto -mx-1 px-1">
+        <div class="flex items-center gap-1.5 min-w-max pb-0.5">
+          <button data-tab="fill" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition-all whitespace-nowrap">
+            Điền từ 30×2
+          </button>
+          <button data-tab="triad" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition-all whitespace-nowrap">
+            Ghép 3 cột
+          </button>
+          <button data-tab="quiz" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition-all whitespace-nowrap">
+            Card Quiz
+          </button>
+          <button data-tab="bank" class="nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition-all whitespace-nowrap">
+            Kho từ &amp; Nhập nhanh
+          </button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-[1180px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ==================== TAB 1: ĐIỀN TỪ 30×2 (DEFAULT) ==================== -->
+    <section id="tab-fill" class="tab-panel space-y-4 animate-fade-in">
+      <!-- Toolbar & Scoreboard -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+              <label for="fill-direction" class="text-xs font-semibold text-slate-500 dark:text-slate-400">Kiểu điền:</label>
+              <select id="fill-direction" class="px-3 py-2 rounded-xl text-sm font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="random">Ngẫu nhiên 50/50</option>
+                <option value="en">Điền Anh</option>
+                <option value="vi">Điền Việt</option>
+              </select>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+              <input id="fill-show-ipa" type="checkbox" checked class="w-4 h-4 rounded accent-brand-600" />
+              Hiện IPA
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+              <input id="fill-auto-clear-missed" type="checkbox" checked class="w-4 h-4 rounded accent-brand-600" />
+              Tự xóa khỏi danh sách sai khi trả lời đúng
+            </label>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-fill-new" type="button" class="px-3.5 py-2 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100">
+              Đổi 30 từ mới
+            </button>
+            <button id="btn-fill-reset-round" type="button" class="px-3.5 py-2 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200">
+              Làm lại lượt này
+            </button>
+            <button id="btn-fill-check-all" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm">
+              Chấm tất cả
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Scoreboard -->
+        <div class="space-y-2 pt-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                Đúng: <span id="fill-stat-correct">0</span>
+              </span>
+              <span class="px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                Sai: <span id="fill-stat-wrong">0</span>
+              </span>
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                Chưa làm: <span id="fill-stat-pending">30</span>
+              </span>
+            </div>
+            <div class="text-slate-600 dark:text-slate-300">
+              Tỷ lệ chính xác: <span id="fill-stat-acc" class="text-brand-600 dark:text-brand-400 font-bold">0%</span>
+            </div>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+            <div id="fill-bar-correct" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+            <div id="fill-bar-wrong" class="h-full bg-rose-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 30x2 Table -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th class="py-3 px-3 w-12 text-center">#</th>
+                <th class="py-3 px-4 min-w-[210px] w-[36%]">Tiếng Anh</th>
+                <th class="py-3 px-4 min-w-[260px]">Loại từ &amp; Nghĩa tiếng Việt</th>
+                <th class="py-3 px-3 w-28 text-center">Kiểm tra</th>
+              </tr>
+            </thead>
+            <tbody id="fill-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+
+        <!-- Empty state when "Từ làm sai" is empty -->
+        <div id="fill-empty" class="hidden p-10 text-center">
+          <div class="text-3xl mb-2">🎉</div>
+          <p class="text-base font-bold text-slate-800 dark:text-slate-100 mb-1">Chưa có từ làm sai nào!</p>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Hãy chuyển sang phạm vi "Tất cả" để tiếp tục luyện tập.</p>
+          <button type="button" class="switch-to-all-btn px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 text-white hover:bg-brand-700">Luyện Tất cả từ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: GHÉP 3 CỘT (TRIAD) ==================== -->
+    <section id="tab-triad" class="tab-panel hidden space-y-4 animate-fade-in">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3 text-sm font-semibold">
+          <span class="px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+            Đã ghép: <span id="triad-matched">0</span> / <span id="triad-total">6</span>
+          </span>
+          <span class="px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 border border-brand-100 dark:border-brand-800">
+            Combo: <span id="triad-combo">0</span>
+          </span>
+          <span class="px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+            Lỗi: <span id="triad-errors">0</span>
+          </span>
+        </div>
+        <button id="btn-triad-new" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm">
+          Ván mới (6 từ)
+        </button>
+      </div>
+
+      <div id="triad-board" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3 text-center">Từ tiếng Anh</h3>
+          <div id="triad-col-en" class="flex flex-col gap-2.5"></div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3 text-center">Loại từ</h3>
+          <div id="triad-col-pos" class="flex flex-col gap-2.5"></div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3 text-center">Nghĩa tiếng Việt</h3>
+          <div id="triad-col-vi" class="flex flex-col gap-2.5"></div>
+        </div>
+      </div>
+
+      <div id="triad-empty" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
+        <p class="text-base font-bold text-slate-800 dark:text-slate-100 mb-1">Chưa có từ làm sai để ghép</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Hãy chuyển sang phạm vi "Tất cả" để bắt đầu chơi.</p>
+        <button type="button" class="switch-to-all-btn px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 text-white hover:bg-brand-700">Luyện Tất cả từ</button>
+      </div>
+
+      <div id="triad-complete" class="hidden bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-6 text-center animate-fade-in">
+        <p class="text-lg font-extrabold text-emerald-700 dark:text-emerald-300 mb-1">Hoàn thành xuất sắc! 🎉</p>
+        <p id="triad-complete-msg" class="text-sm text-slate-600 dark:text-slate-300 mb-4"></p>
+        <button id="btn-triad-again" type="button" class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">Chơi ván mới</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: CARD QUIZ (FLASHCARD & TRẮC NGHIỆM) ==================== -->
+    <section id="tab-quiz" class="tab-panel hidden space-y-5 animate-fade-in">
+      <!-- Sub-mode switcher -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <button id="quiz-mode-flashcard" type="button" class="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all">Flashcard 3D</button>
+          <button id="quiz-mode-mcq" type="button" class="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all">Trắc nghiệm 4 đáp án</button>
+        </div>
+
+        <!-- Flashcard controls -->
+        <div id="fc-toolbar-right" class="flex flex-wrap items-center gap-3">
+          <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
+            <input id="fc-show-ipa" type="checkbox" checked class="w-4 h-4 rounded accent-brand-600" />
+            Hiện IPA
+          </label>
+          <span id="fc-counter" class="text-sm font-bold text-slate-600 dark:text-slate-300">1 / 120</span>
+          <button id="btn-fc-shuffle" type="button" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+            Xáo trộn
+          </button>
+        </div>
+
+        <!-- MCQ controls -->
+        <div id="mcq-toolbar-right" class="hidden flex-wrap items-center gap-3">
+          <select id="mcq-direction" class="px-3 py-1.5 rounded-xl text-sm font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <option value="en-vi">Anh → Việt</option>
+            <option value="vi-en">Việt → Anh</option>
+          </select>
+          <span class="text-sm font-bold text-slate-600 dark:text-slate-300">
+            Đúng: <span id="mcq-correct" class="text-emerald-600">0</span> | Sai: <span id="mcq-wrong" class="text-rose-600">0</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Flashcard 3D Panel -->
+      <div id="panel-flashcard" class="max-w-xl mx-auto space-y-5">
+        <div id="fc-empty" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
+          <p class="text-base font-bold text-slate-800 dark:text-slate-100 mb-1">Chưa có từ làm sai nào</p>
+          <button type="button" class="switch-to-all-btn mt-3 px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 text-white hover:bg-brand-700">Luyện Tất cả từ</button>
+        </div>
+
+        <div id="fc-stage">
+          <div id="fc-card-wrapper" class="perspective-1000 w-full h-72 sm:h-80 cursor-pointer select-none">
+            <div id="fc-card-inner" class="relative w-full h-full transform-style-3d">
+              <!-- Front -->
+              <div class="backface-hidden absolute inset-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-md flex flex-col items-center justify-center p-6 text-center">
+                <span id="fc-day-badge" class="absolute top-4 right-4 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"></span>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Tiếng Anh</span>
+                <div id="fc-front-en" class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mb-2"></div>
+                <div id="fc-front-ipa" class="text-sm font-medium text-slate-500 dark:text-slate-400 mb-4"></div>
+                <button id="fc-audio-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-semibold bg-brand-50 dark:bg-brand-900/40 text-brand-600 dark:text-brand-300 hover:bg-brand-100">
+                  🔊 Nghe phát âm
+                </button>
+                <span class="absolute bottom-4 text-xs text-slate-400">Nhấn vào thẻ hoặc phím <strong>Space</strong> để lật</span>
+              </div>
+              <!-- Back -->
+              <div class="backface-hidden rotate-y-180 absolute inset-0 bg-indigo-50 dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 rounded-3xl shadow-md flex flex-col items-center justify-center p-6 text-center">
+                <span class="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400 mb-3">Loại từ &amp; Nghĩa</span>
+                <span id="fc-back-pos" class="px-3 py-1 rounded-full text-xs font-bold bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-300 border border-indigo-200 dark:border-indigo-700 mb-3"></span>
+                <div id="fc-back-vi" class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-2"></div>
+                <div id="fc-back-ipa" class="text-sm text-slate-500 dark:text-slate-400"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <button id="btn-fc-prev" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800">
+              ← Trước
+            </button>
+            <div class="flex items-center gap-2">
+              <button id="btn-fc-missed" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white shadow-sm">
+                Chưa thuộc (lưu sai)
+              </button>
+              <button id="btn-fc-known" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
+                Đã thuộc
+              </button>
+            </div>
+            <button id="btn-fc-next" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800">
+              Sau →
+            </button>
+          </div>
+          <p class="text-center text-xs text-slate-400 mt-3">Phím tắt: <strong>Space</strong> lật thẻ · <strong>←</strong> / <strong>→</strong> chuyển thẻ</p>
+        </div>
+      </div>
+
+      <!-- MCQ Panel -->
+      <div id="panel-mcq" class="hidden max-w-2xl mx-auto">
+        <div id="mcq-empty" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
+          <p class="text-base font-bold text-slate-800 dark:text-slate-100 mb-1">Chưa có từ làm sai nào</p>
+          <button type="button" class="switch-to-all-btn mt-3 px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 text-white hover:bg-brand-700">Luyện Tất cả từ</button>
+        </div>
+
+        <div id="mcq-card" class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 sm:p-8 space-y-6">
+          <div class="text-center space-y-2">
+            <span id="mcq-day-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"></span>
+            <div id="mcq-question" class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white"></div>
+            <div id="mcq-sub" class="text-sm text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2"></div>
+          </div>
+
+          <div id="mcq-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+          <div class="flex items-center justify-between pt-2">
+            <span class="text-xs text-slate-400">Phím tắt: <strong>1–4</strong> chọn đáp án · <strong>Enter</strong> câu tiếp</span>
+            <button id="btn-mcq-next" type="button" class="px-5 py-2 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm">
+              Câu tiếp theo →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: KHO TỪ & NHẬP NHANH ==================== -->
+    <section id="tab-bank" class="tab-panel hidden space-y-5 animate-fade-in">
+      <!-- Top Search & Filter Pills (Day filters STRICTLY inside this tab) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <input id="bank-search" type="search" placeholder="Tìm theo tiếng Anh, nghĩa tiếng Việt hoặc IPA..." class="w-full lg:w-96 px-4 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-bank-copy" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+              Sao chép danh sách (.txt)
+            </button>
+            <button id="btn-bank-download" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+              Tải xuống .txt
+            </button>
+            <button id="btn-bank-restore" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">
+              Khôi phục mặc định (120 từ)
+            </button>
+          </div>
+        </div>
+
+        <div id="bank-filter-pills" class="flex flex-wrap items-center gap-1.5">
+          <button data-filter="all" class="bank-pill px-3 py-1.5 rounded-lg text-xs font-semibold">Tất cả</button>
+          <button data-filter="Day 13" class="bank-pill px-3 py-1.5 rounded-lg text-xs font-semibold">Day 13</button>
+          <button data-filter="Day 15" class="bank-pill px-3 py-1.5 rounded-lg text-xs font-semibold">Day 15</button>
+          <button data-filter="Day 17" class="bank-pill px-3 py-1.5 rounded-lg text-xs font-semibold">Day 17</button>
+          <button data-filter="missed" class="bank-pill px-3 py-1.5 rounded-lg text-xs font-semibold">Từ làm sai</button>
+          <button data-filter="custom" class="bank-pill px-3 py-1.5 rounded-lg text-xs font-semibold">Tự thêm</button>
+        </div>
+      </div>
+
+      <!-- Bulk Import Panel (collapsible) -->
+      <details class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm group" open>
+        <summary class="px-5 py-4 cursor-pointer font-bold text-sm sm:text-base text-slate-900 dark:text-white flex items-center justify-between list-none">
+          <span>Nhập hàng loạt (Bulk Import)</span>
+          <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
+        </summary>
+        <div class="px-5 pb-5 space-y-3 border-t border-slate-100 dark:border-slate-800 pt-4">
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            Hỗ trợ <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">Từ tiếng Anh | Nghĩa tiếng Việt | Loại từ</code> (tùy chọn <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">| IPA | Nguồn</code>) hoặc dán trực tiếp từ Quizlet/Excel dạng Tab (<code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">term	def</code>, tự tách loại từ đầu dòng như <em>n., v., adj., adv., prep., phrV.</em>).
+          </p>
+          <textarea id="bulk-textarea" rows="5" placeholder="example | ví dụ | n | /ɪɡˈzɑːm.pəl/ | Tự thêm
+allocate | phân bổ | v" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            <button id="btn-bulk-merge" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm">
+              Thêm gộp vào kho
+            </button>
+            <button id="btn-bulk-replace" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">
+              Thay thế toàn bộ kho
+            </button>
+          </div>
+        </div>
+      </details>
+
+      <!-- Quick Single Add Form -->
+      <form id="single-add-form" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">+ Thêm 1 từ nhanh</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <input id="add-en" type="text" required placeholder="Từ tiếng Anh *" class="px-3 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <input id="add-vi" type="text" required placeholder="Nghĩa tiếng Việt *" class="px-3 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <input id="add-pos" type="text" required placeholder="Loại từ (n, v, adj...) *" class="px-3 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <input id="add-ipa" type="text" placeholder="IPA (tùy chọn)" class="px-3 py-2 rounded-xl text-sm border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90">
+            + Thêm 1 từ
+          </button>
+        </div>
+      </form>
+
+      <!-- Responsive Table -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <span>Hiển thị <strong id="bank-showing-count" class="text-slate-800 dark:text-slate-100">120</strong> từ</span>
+        </div>
+        <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-xs uppercase text-slate-500 dark:text-slate-400">
+              <tr>
+                <th class="py-3 px-3 w-12 text-center">#</th>
+                <th class="py-3 px-3 min-w-[170px]">Từ tiếng Anh</th>
+                <th class="py-3 px-3 min-w-[150px]">IPA</th>
+                <th class="py-3 px-3 w-24">Loại từ</th>
+                <th class="py-3 px-3 min-w-[220px]">Nghĩa tiếng Việt</th>
+                <th class="py-3 px-3 w-24">Nhóm</th>
+                <th class="py-3 px-3 w-32 text-center">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="bank-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. DỮ LIỆU MẶC ĐỊNH: CHÍNH XÁC 120 TỪ (40 DAY 13 + 40 DAY 15 + 40 DAY 17)
+    // =========================================================================
+    const STORAGE_KEY = 'vocabtriad_v3_d13_15_17';
+
+    const DEFAULT_VOCAB = [
+      // --- DAY 13 (40 words) ---
+      { id: 1, en: 'insurance', ipa: '/ɪnˈʃɔː.rəns/', pos: 'n', vi: 'bảo hiểm', day: 'Day 13' },
+      { id: 2, en: 'advertise', ipa: '/ˈæd.və.taɪz/', pos: 'v', vi: 'quảng cáo', day: 'Day 13' },
+      { id: 3, en: 'measurement', ipa: '/ˈmeʒ.ə.mənt/', pos: 'n', vi: 'sự đo lường', day: 'Day 13' },
+      { id: 4, en: 'emphasize', ipa: '/ˈem.fə.saɪz/', pos: 'v', vi: 'nhấn mạnh', day: 'Day 13' },
+      { id: 5, en: 'spending', ipa: '/ˈspen.dɪŋ/', pos: 'n', vi: 'sự chi tiêu', day: 'Day 13' },
+      { id: 6, en: 'citizen', ipa: '/ˈsɪt.ɪ.zən/', pos: 'n', vi: 'công dân', day: 'Day 13' },
+      { id: 7, en: 'evaluation', ipa: '/ɪˌvæl.juˈeɪ.ʃən/', pos: 'n', vi: 'sự đánh giá', day: 'Day 13' },
+      { id: 8, en: 'souvenir', ipa: '/ˌsuː.vənˈɪər/', pos: 'n', vi: 'đồ lưu niệm', day: 'Day 13' },
+      { id: 9, en: 'publicize', ipa: '/ˈpʌb.lɪ.saɪz/', pos: 'v', vi: 'công khai', day: 'Day 13' },
+      { id: 10, en: 'resolve', ipa: '/rɪˈzɒlv/', pos: 'v', vi: 'giải quyết', day: 'Day 13' },
+      { id: 11, en: 'overlook', ipa: '/ˌəʊ.vəˈlʊk/', pos: 'v', vi: 'nhìn ra', day: 'Day 13' },
+      { id: 12, en: 'faucet', ipa: '/ˈfɔː.sɪt/', pos: 'n', vi: 'vòi nước', day: 'Day 13' },
+      { id: 13, en: 'scatter', ipa: '/ˈskæt.ər/', pos: 'v', vi: 'rải rác', day: 'Day 13' },
+      { id: 14, en: 'reschedule', ipa: '/ˌriːˈʃedʒ.uːl/', pos: 'v', vi: 'đổi lịch trình', day: 'Day 13' },
+      { id: 15, en: 'payment', ipa: '/ˈpeɪ.mənt/', pos: 'n', vi: 'sự thanh toán', day: 'Day 13' },
+      { id: 16, en: 'method', ipa: '/ˈmeθ.əd/', pos: 'n', vi: 'phương pháp, cách thức', day: 'Day 13' },
+      { id: 17, en: 'competition', ipa: '/ˌkɒm.pəˈtɪʃ.ən/', pos: 'n', vi: 'cuộc thi, sự cạnh tranh', day: 'Day 13' },
+      { id: 18, en: 'opening', ipa: '/ˈəʊ.pən.ɪŋ/', pos: 'n', vi: 'sự khai trương', day: 'Day 13' },
+      { id: 19, en: 'participant', ipa: '/pɑːˈtɪs.ɪ.pənt/', pos: 'n', vi: 'người tham gia', day: 'Day 13' },
+      { id: 20, en: 'promotional', ipa: '/prəˈməʊ.ʃən.əl/', pos: 'adj', vi: 'quảng cáo, quảng bá', day: 'Day 13' },
+      { id: 21, en: 'mug', ipa: '/mʌɡ/', pos: 'n', vi: 'cốc có quai', day: 'Day 13' },
+      { id: 22, en: 'recipe', ipa: '/ˈres.ɪ.pi/', pos: 'n', vi: 'công thức nấu ăn', day: 'Day 13' },
+      { id: 23, en: 'refreshment', ipa: '/rɪˈfreʃ.mənt/', pos: 'n', vi: 'đồ ăn thức uống nhẹ', day: 'Day 13' },
+      { id: 24, en: 'presenter', ipa: '/prɪˈzen.tər/', pos: 'n', vi: 'người thuyết trình', day: 'Day 13' },
+      { id: 25, en: 'official', ipa: '/əˈfɪʃ.əl/', pos: 'adj, n', vi: 'chính thức (adj); quan chức, viên chức (n)', day: 'Day 13' },
+      { id: 26, en: 'distribute', ipa: '/dɪˈstrɪb.juːt/', pos: 'v', vi: 'phân phối, phân phát', day: 'Day 13' },
+      { id: 27, en: 'take over', ipa: '/teɪk ˈəʊ.vər/', pos: 'phrV', vi: 'tiếp quản', day: 'Day 13' },
+      { id: 28, en: 'previous', ipa: '/ˈpriː.vi.əs/', pos: 'adj', vi: 'trước đây', day: 'Day 13' },
+      { id: 29, en: 'praise', ipa: '/preɪz/', pos: 'v', vi: 'khen ngợi', day: 'Day 13' },
+      { id: 30, en: 'unfortunately', ipa: '/ʌnˈfɔː.tʃən.ət.li/', pos: 'adv', vi: 'thật không may', day: 'Day 13' },
+      { id: 31, en: 'slight', ipa: '/slaɪt/', pos: 'adj', vi: 'nhỏ, không đáng kể', day: 'Day 13' },
+      { id: 32, en: 'stripe', ipa: '/straɪp/', pos: 'n', vi: 'sọc, vằn', day: 'Day 13' },
+      { id: 33, en: 'deter', ipa: '/dɪˈtɜːr/', pos: 'v', vi: 'ngăn chặn, ngăn cản', day: 'Day 13' },
+      { id: 34, en: 'congestion', ipa: '/kənˈdʒes.tʃən/', pos: 'n', vi: 'sự tắc nghẽn, ùn tắc', day: 'Day 13' },
+      { id: 35, en: 'entrepreneur', ipa: '/ˌɒn.trə.prəˈnɜːr/', pos: 'n', vi: 'doanh nhân', day: 'Day 13' },
+      { id: 36, en: 'permanent', ipa: '/ˈpɜː.mə.nənt/', pos: 'adj', vi: 'vĩnh viễn, lâu dài', day: 'Day 13' },
+      { id: 37, en: 'crowded', ipa: '/ˈkraʊ.dɪd/', pos: 'adj', vi: 'đông đúc, tấp nập', day: 'Day 13' },
+      { id: 38, en: 'beneath', ipa: '/bɪˈniːθ/', pos: 'prep', vi: 'bên dưới', day: 'Day 13' },
+      { id: 39, en: 'shoelace', ipa: '/ˈʃuː.leɪs/', pos: 'n', vi: 'dây giày', day: 'Day 13' },
+      { id: 40, en: 'rinse', ipa: '/rɪns/', pos: 'v', vi: 'rửa sạch', day: 'Day 13' },
+
+      // --- DAY 15 (40 words) ---
+      { id: 41, en: 'urgent', ipa: '/ˈɜː.dʒənt/', pos: 'adj', vi: 'khẩn cấp, cấp bách', day: 'Day 15' },
+      { id: 42, en: 'consultant', ipa: '/kənˈsʌl.tənt/', pos: 'n', vi: 'tư vấn viên', day: 'Day 15' },
+      { id: 43, en: 'cone', ipa: '/kəʊn/', pos: 'n', vi: 'cọc tiêu giao thông', day: 'Day 15' },
+      { id: 44, en: 'emission', ipa: '/iˈmɪʃ.ən/', pos: 'n', vi: 'khí thải', day: 'Day 15' },
+      { id: 45, en: 'accommodation', ipa: '/əˌkɒm.əˈdeɪ.ʃən/', pos: 'n', vi: 'chỗ ở', day: 'Day 15' },
+      { id: 46, en: 'calendar', ipa: '/ˈkæl.ən.dər/', pos: 'n', vi: 'lịch', day: 'Day 15' },
+      { id: 47, en: 'bucket', ipa: '/ˈbʌk.ɪt/', pos: 'n', vi: 'cái xô, thùng', day: 'Day 15' },
+      { id: 48, en: 'input', ipa: '/ˈɪn.pʊt/', pos: 'n', vi: 'góp ý, ý kiến', day: 'Day 15' },
+      { id: 49, en: 'pride', ipa: '/praɪd/', pos: 'n', vi: 'niềm tự hào', day: 'Day 15' },
+      { id: 50, en: 'bother', ipa: '/ˈbɒð.ər/', pos: 'v', vi: 'làm phiền', day: 'Day 15' },
+      { id: 51, en: 'paddle', ipa: '/ˈpæd.əl/', pos: 'v', vi: 'chèo thuyền', day: 'Day 15' },
+      { id: 52, en: 'furnishings', ipa: '/ˈfɜː.nɪ.ʃɪŋz/', pos: 'n', vi: 'đồ nội thất', day: 'Day 15' },
+      { id: 53, en: 'sales figures', ipa: '/seɪlz ˈfɪɡ.ərz/', pos: 'n', vi: 'doanh số', day: 'Day 15' },
+      { id: 54, en: 'time-consuming', ipa: '/taɪm kənˌsjuː.mɪŋ/', pos: 'adj', vi: 'tốn thời gian', day: 'Day 15' },
+      { id: 55, en: 'flowerbed', ipa: '/ˈflaʊ.ər.bed/', pos: 'n', vi: 'vườn hoa', day: 'Day 15' },
+      { id: 56, en: 'discuss', ipa: '/dɪˈskʌs/', pos: 'v', vi: 'thảo luận', day: 'Day 15' },
+      { id: 57, en: 'facility', ipa: '/fəˈsɪl.ə.ti/', pos: 'n', vi: 'cơ sở vật chất', day: 'Day 15' },
+      { id: 58, en: 'express', ipa: '/ɪkˈspres/', pos: 'v', vi: 'bày tỏ', day: 'Day 15' },
+      { id: 59, en: 'oversee', ipa: '/ˌəʊ.vəˈsiː/', pos: 'v', vi: 'giám sát', day: 'Day 15' },
+      { id: 60, en: 'separate', ipa: '/ˈsep.rət/', pos: 'adj', vi: 'riêng biệt', day: 'Day 15' },
+      { id: 61, en: 'observe', ipa: '/əbˈzɜːv/', pos: 'v', vi: 'quan sát', day: 'Day 15' },
+      { id: 62, en: 'replace', ipa: '/rɪˈpleɪs/', pos: 'v', vi: 'thay thế', day: 'Day 15' },
+      { id: 63, en: 'laundry', ipa: '/ˈlɔːn.dri/', pos: 'n', vi: 'giặt là', day: 'Day 15' },
+      { id: 64, en: 'spacious', ipa: '/ˈspeɪ.ʃəs/', pos: 'adj', vi: 'rộng rãi', day: 'Day 15' },
+      { id: 65, en: 'finalize', ipa: '/ˈfaɪ.nəl.aɪz/', pos: 'v', vi: 'hoàn thành', day: 'Day 15' },
+      { id: 66, en: 'anticipate', ipa: '/ænˈtɪs.ɪ.peɪt/', pos: 'v', vi: 'dự đoán', day: 'Day 15' },
+      { id: 67, en: 'reporter', ipa: '/rɪˈpɔː.tər/', pos: 'n', vi: 'phóng viên', day: 'Day 15' },
+      { id: 68, en: 'remind', ipa: '/rɪˈmaɪnd/', pos: 'v', vi: 'nhắc nhở', day: 'Day 15' },
+      { id: 69, en: 'branch', ipa: '/brɑːntʃ/', pos: 'n', vi: 'chi nhánh', day: 'Day 15' },
+      { id: 70, en: 'severe', ipa: '/sɪˈvɪər/', pos: 'adj', vi: 'khắc nghiệt', day: 'Day 15' },
+      { id: 71, en: 'intersection', ipa: '/ˌɪn.təˈsek.ʃən/', pos: 'n', vi: 'ngã tư', day: 'Day 15' },
+      { id: 72, en: 'negotiation', ipa: '/nəˌɡəʊ.ʃiˈeɪ.ʃən/', pos: 'n', vi: 'đàm phán', day: 'Day 15' },
+      { id: 73, en: 'shred', ipa: '/ʃred/', pos: 'v', vi: 'cắt nhỏ', day: 'Day 15' },
+      { id: 74, en: 'decline', ipa: '/dɪˈklaɪn/', pos: 'v', vi: 'từ chối', day: 'Day 15' },
+      { id: 75, en: 'fabric', ipa: '/ˈfæb.rɪk/', pos: 'n', vi: 'vải', day: 'Day 15' },
+      { id: 76, en: 'rather', ipa: '/ˈrɑː.ðər/', pos: 'adv', vi: 'khá', day: 'Day 15' },
+      { id: 77, en: 'reassurance', ipa: '/ˌriː.əˈʃɔː.rəns/', pos: 'n', vi: 'sự trấn an', day: 'Day 15' },
+      { id: 78, en: 'curb', ipa: '/kɜːb/', pos: 'n', vi: 'lề đường', day: 'Day 15' },
+      { id: 79, en: 'reimburse', ipa: '/ˌriː.ɪmˈbɜːs/', pos: 'v', vi: 'hoàn trả', day: 'Day 15' },
+      { id: 80, en: 'shade', ipa: '/ʃeɪd/', pos: 'n', vi: 'bóng râm', day: 'Day 15' },
+
+      // --- DAY 17 (40 words) ---
+      { id: 81, en: 'orientation', ipa: '/ˌɔː.ri.enˈteɪ.ʃən/', pos: 'n', vi: 'sự định hướng', day: 'Day 17' },
+      { id: 82, en: 'medication', ipa: '/ˌmed.ɪˈkeɪ.ʃən/', pos: 'n', vi: 'thuốc thang, dược phẩm', day: 'Day 17' },
+      { id: 83, en: 'recruit', ipa: '/rɪˈkruːt/', pos: 'v', vi: 'tuyển dụng', day: 'Day 17' },
+      { id: 84, en: 'press conference', ipa: '/ˈpres ˌkɒn.fər.əns/', pos: 'n', vi: 'họp báo', day: 'Day 17' },
+      { id: 85, en: 'clinic', ipa: '/ˈklɪn.ɪk/', pos: 'n', vi: 'phòng khám', day: 'Day 17' },
+      { id: 86, en: 'efficient', ipa: '/ɪˈfɪʃ.ənt/', pos: 'adj', vi: 'hiệu quả', day: 'Day 17' },
+      { id: 87, en: 'brainstorm', ipa: '/ˈbreɪn.stɔːm/', pos: 'v', vi: 'động não, suy nghĩ', day: 'Day 17' },
+      { id: 88, en: 'elect', ipa: '/ɪˈlekt/', pos: 'v', vi: 'bầu cử', day: 'Day 17' },
+      { id: 89, en: 'mechanic', ipa: '/məˈkæn.ɪk/', pos: 'n', vi: 'thợ máy, thợ cơ khí', day: 'Day 17' },
+      { id: 90, en: 'reminder', ipa: '/rɪˈmaɪn.dər/', pos: 'n', vi: 'lời nhắc', day: 'Day 17' },
+      { id: 91, en: 'wellness', ipa: '/ˈwel.nəs/', pos: 'n', vi: 'sự khỏe mạnh', day: 'Day 17' },
+      { id: 92, en: 'justify', ipa: '/ˈdʒʌs.tɪ.faɪ/', pos: 'v', vi: 'bào chữa, biện hộ', day: 'Day 17' },
+      { id: 93, en: 'ability', ipa: '/əˈbɪl.ə.ti/', pos: 'n', vi: 'khả năng, năng lực', day: 'Day 17' },
+      { id: 94, en: 'approach', ipa: '/əˈprəʊtʃ/', pos: 'n, v', vi: 'phương pháp, hướng giải quyết (n); tiếp cận (v)', day: 'Day 17' },
+      { id: 95, en: 'recently', ipa: '/ˈriː.sənt.li/', pos: 'adv', vi: 'gần đây', day: 'Day 17' },
+      { id: 96, en: 'illustrate', ipa: '/ˈɪl.ə.streɪt/', pos: 'v', vi: 'minh họa', day: 'Day 17' },
+      { id: 97, en: 'honor', ipa: '/ˈɒn.ər/', pos: 'v', vi: 'tôn vinh, tri ân', day: 'Day 17' },
+      { id: 98, en: 'ventilate', ipa: '/ˈven.tɪ.leɪt/', pos: 'v', vi: 'thông gió', day: 'Day 17' },
+      { id: 99, en: 'chemical', ipa: '/ˈkem.ɪ.kəl/', pos: 'n', vi: 'hóa chất', day: 'Day 17' },
+      { id: 100, en: 'booth', ipa: '/buːð/', pos: 'n', vi: 'gian hàng', day: 'Day 17' },
+      { id: 101, en: 'harbor', ipa: '/ˈhɑː.bər/', pos: 'n', vi: 'bến cảng', day: 'Day 17' },
+      { id: 102, en: 'hassle', ipa: '/ˈhæs.əl/', pos: 'n', vi: 'điều rắc rối', day: 'Day 17' },
+      { id: 103, en: 'encourage', ipa: '/ɪnˈkʌr.ɪdʒ/', pos: 'v', vi: 'khuyến khích, động viên', day: 'Day 17' },
+      { id: 104, en: 'hesitation', ipa: '/ˌhez.ɪˈteɪ.ʃən/', pos: 'n', vi: 'sự do dự', day: 'Day 17' },
+      { id: 105, en: 'pitch', ipa: '/pɪtʃ/', pos: 'n', vi: 'lời chào hàng, sự thuyết phục khách hàng', day: 'Day 17' },
+      { id: 106, en: 'fasten', ipa: '/ˈfɑː.sn/', pos: 'v', vi: 'thắt, buộc', day: 'Day 17' },
+      { id: 107, en: 'compartment', ipa: '/kəmˈpɑːt.mənt/', pos: 'n', vi: 'ngăn, gian', day: 'Day 17' },
+      { id: 108, en: 'fulfill', ipa: '/fʊlˈfɪl/', pos: 'v', vi: 'đáp ứng, hoàn thành', day: 'Day 17' },
+      { id: 109, en: 'recipient', ipa: '/rɪˈsɪp.i.ənt/', pos: 'n', vi: 'người nhận', day: 'Day 17' },
+      { id: 110, en: 'prescription', ipa: '/prɪˈskrɪp.ʃən/', pos: 'n', vi: 'đơn thuốc', day: 'Day 17' },
+      { id: 111, en: 'wheelbarrow', ipa: '/ˈwiːlˌbær.əʊ/', pos: 'n', vi: 'xe cút kít', day: 'Day 17' },
+      { id: 112, en: 'apron', ipa: '/ˈeɪ.prən/', pos: 'n', vi: 'cái tạp dề', day: 'Day 17' },
+      { id: 113, en: 'pier', ipa: '/pɪər/', pos: 'n', vi: 'bến tàu', day: 'Day 17' },
+      { id: 114, en: 'awning', ipa: '/ˈɔː.nɪŋ/', pos: 'n', vi: 'mái hiên, mái che', day: 'Day 17' },
+      { id: 115, en: 'canal', ipa: '/kəˈnæl/', pos: 'n', vi: 'con kênh', day: 'Day 17' },
+      { id: 116, en: 'clipboard', ipa: '/ˈklɪp.bɔːd/', pos: 'n', vi: 'bảng kẹp giấy', day: 'Day 17' },
+      { id: 117, en: 'stationery', ipa: '/ˈsteɪ.ʃən.ər.i/', pos: 'n', vi: 'văn phòng phẩm', day: 'Day 17' },
+      { id: 118, en: 'nail', ipa: '/neɪl/', pos: 'n', vi: 'cái đinh', day: 'Day 17' },
+      { id: 119, en: 'stare', ipa: '/steər/', pos: 'v', vi: 'nhìn chằm chằm', day: 'Day 17' },
+      { id: 120, en: 'podium', ipa: '/ˈpəʊ.di.əm/', pos: 'n', vi: 'bục phát biểu, bục giảng', day: 'Day 17' },
+    ];
+
+    // =========================================================================
+    // 2. STATE & LOCALSTORAGE PERSISTENCE
+    // =========================================================================
+    let state = loadState();
+    let activeTab = 'fill';
+    let globalScope = 'all'; // 'all' | 'missed'
+
+    // Tab 1: Điền từ 30×2
+    let fillDirection = 'random'; // 'random' | 'en' | 'vi'
+    let fillShowIpa = true;
+    let fillAutoClearMissed = true;
+    let fillRows = []; // [{ word, blankSide: 'en'|'vi', input: '', status: 'pending'|'correct'|'wrong' }]
+
+    // Tab 2: Ghép 3 cột
+    let triadRound = [];
+    let triadSelection = { en: null, pos: null, vi: null };
+    let triadMatched = 0;
+    let triadCombo = 0;
+    let triadErrors = 0;
+
+    // Tab 3: Card Quiz
+    let quizSubMode = 'flashcard'; // 'flashcard' | 'mcq'
+    let fcDeck = [];
+    let fcIndex = 0;
+    let fcFlipped = false;
+    let fcShowIpa = true;
+
+    let mcqDirection = 'en-vi';
+    let mcqCurrent = null;
+    let mcqOptions = [];
+    let mcqAnswered = false;
+    let mcqCorrect = 0;
+    let mcqWrong = 0;
+
+    // Tab 4: Kho từ
+    let bankFilter = 'all';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.vocab) && parsed.vocab.length > 0) {
+            return {
+              vocab: parsed.vocab,
+              missedIds: Array.isArray(parsed.missedIds) ? parsed.missedIds : [],
+              theme: parsed.theme === 'dark' ? 'dark' : 'light',
+            };
+          }
+        }
+      } catch (e) {}
+      return {
+        vocab: DEFAULT_VOCAB.map(w => ({ ...w })),
+        missedIds: [],
+        theme: 'light',
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      updateHeaderCounts();
+    }
+
+    function isMissed(id) {
+      return state.missedIds.includes(id);
+    }
+
+    function addMissed(id) {
+      if (!state.missedIds.includes(id)) {
+        state.missedIds.push(id);
+        saveState();
+      }
+    }
+
+    function removeMissed(id) {
+      const idx = state.missedIds.indexOf(id);
+      if (idx !== -1) {
+        state.missedIds.splice(idx, 1);
+        saveState();
+      }
+    }
+
+    function getActivePool() {
+      if (globalScope === 'missed') {
+        return state.vocab.filter(w => state.missedIds.includes(w.id));
+      }
+      return state.vocab;
+    }
+
+    function getNextId() {
+      const maxId = state.vocab.reduce((m, w) => Math.max(m, Number(w.id) || 0), 0);
+      return maxId + 1;
+    }
+
+    // =========================================================================
+    // 3. UTILITIES (TOAST, MODAL, SPEECH, SMART GRADING)
+    // =========================================================================
+    const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+    function speak(text) {
+      if (!canSpeak) {
+        showToast('Trình duyệt không hỗ trợ phát âm', 'warning');
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'en-US';
+        utter.rate = 0.92;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        info: 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900',
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium transition-all duration-200 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        setTimeout(() => el.remove(), 220);
+      }, 2600);
+    }
+
+    function showConfirm(title, message, onOk) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+      cancelBtn.onclick = close;
+      okBtn.onclick = () => {
+        close();
+        onOk();
+      };
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function cleanEnglish(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/\.+$/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function cleanVietnameseSegment(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/\([^)]*\)/g, ' ') // bỏ (n), (v), (adj)...
+        .replace(/\b(n|v|adj|adv|prep|conj|phrv)\.\s*/gi, ' ') // bỏ n., v., adj., ...
+        .replace(/\.+$/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function isVietnameseMatch(userInput, expectedVi) {
+      const userCleanFull = cleanVietnameseSegment(userInput);
+      if (!userCleanFull) return false;
+
+      const expectedCleanFull = cleanVietnameseSegment(expectedVi);
+      if (userCleanFull === expectedCleanFull) return true;
+
+      // Exact full phrase ignoring commas/semicolons
+      const userNoComma = userCleanFull.replace(/[,;/]+/g, ' ').replace(/\s+/g, ' ').trim();
+      const expNoComma = expectedCleanFull.replace(/[,;/]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (userNoComma && userNoComma === expNoComma) return true;
+
+      const userParts = String(userInput || '')
+        .split(/[,;/]+/)
+        .map(cleanVietnameseSegment)
+        .filter(Boolean);
+      const expParts = String(expectedVi || '')
+        .replace(/\([^)]*\)/g, ' ')
+        .split(/[,;/]+/)
+        .map(cleanVietnameseSegment)
+        .filter(Boolean);
+
+      if (userParts.length === 0 || expParts.length === 0) return false;
+      // Accept if user typed at least one full valid synonym/segment
+      return userParts.some(up => expParts.includes(up));
+    }
+
+    function updateHeaderCounts() {
+      const total = state.vocab.length;
+      const missed = state.vocab.filter(w => state.missedIds.includes(w.id)).length;
+      const days = [...new Set(state.vocab.map(w => w.day).filter(Boolean))];
+      const dayLabel = days.length > 0 ? days.join(', ').replace(/Day /g, '').trim() : '';
+      const badgeText = dayLabel && days.every(d => d.startsWith('Day '))
+        ? `${total} từ · Day ${dayLabel}`
+        : `${total} từ`;
+      document.getElementById('header-badge').textContent = badgeText;
+      document.getElementById('global-count-all').textContent = total;
+      document.getElementById('global-count-missed').textContent = missed;
+    }
+
+    function applyTheme(theme) {
+      state.theme = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.classList.toggle('dark', state.theme === 'dark');
+      document.getElementById('theme-icon').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+      document.getElementById('theme-label').textContent = state.theme === 'dark' ? 'Sáng' : 'Tối';
+      saveState();
+    }
+
+    function updateGlobalScopeUI() {
+      const allBtn = document.getElementById('global-scope-all');
+      const misBtn = document.getElementById('global-scope-missed');
+      const activeCls = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-sm';
+      const idleCls = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+      allBtn.className = globalScope === 'all' ? activeCls : idleCls;
+      misBtn.className = globalScope === 'missed' ? activeCls : idleCls;
+    }
+
+    function setGlobalScope(scope) {
+      globalScope = scope;
+      updateGlobalScopeUI();
+      generateFillRound();
+      initTriadRound();
+      initFlashcardDeck();
+      nextMcqQuestion();
+    }
+
+    function setActiveTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition-all whitespace-nowrap bg-brand-600 text-white shadow-sm'
+          : 'nav-tab px-4 py-2 rounded-xl text-sm font-semibold transition-all whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+      });
+
+      if (tab === 'triad' && triadRound.length === 0) initTriadRound();
+      if (tab === 'quiz') {
+        if (quizSubMode === 'flashcard' && fcDeck.length === 0) initFlashcardDeck();
+        if (quizSubMode === 'mcq' && !mcqCurrent) nextMcqQuestion();
+      }
+      if (tab === 'bank') renderBank();
+    }
+
+    // =========================================================================
+    // 4. TAB 1: ĐIỀN TỪ 30×2
+    // =========================================================================
+    function generateFillRound() {
+      const pool = getActivePool();
+      const picked = shuffle(pool).slice(0, 30);
+      fillRows = picked.map(word => {
+        let blankSide = fillDirection;
+        if (blankSide === 'random') blankSide = Math.random() < 0.5 ? 'en' : 'vi';
+        return { word, blankSide, input: '', status: 'pending' };
+      });
+      renderFillTable();
+    }
+
+    function resetFillRound() {
+      fillRows.forEach(r => {
+        r.input = '';
+        r.status = 'pending';
+      });
+      renderFillTable();
+    }
+
+    function renderFillTable() {
+      const tbody = document.getElementById('fill-tbody');
+      const empty = document.getElementById('fill-empty');
+      tbody.innerHTML = '';
+
+      if (fillRows.length === 0) {
+        empty.classList.remove('hidden');
+        updateFillStats();
+        return;
+      }
+      empty.classList.add('hidden');
+
+      fillRows.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        let rowBg = '';
+        if (row.status === 'correct') rowBg = 'bg-emerald-50/70 dark:bg-emerald-950/20';
+        if (row.status === 'wrong') rowBg = 'bg-rose-50/70 dark:bg-rose-950/20';
+        tr.className = rowBg;
+
+        const audioBtn = canSpeak
+          ? `<button type="button" data-speak="${escapeHtml(row.word.en)}" class="p-1 rounded-lg text-slate-400 hover:text-brand-600 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0" title="Nghe phát âm">🔊</button>`
+          : '';
+
+        // Column 1: Tiếng Anh
+        let col1 = '';
+        if (row.blankSide === 'en') {
+          const revealAnswer = row.status !== 'pending'
+            ? `<div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                 <span class="font-bold text-slate-900 dark:text-white">${escapeHtml(row.word.en)}</span>
+                 ${row.word.ipa ? `<span class="text-slate-400">${escapeHtml(row.word.ipa)}</span>` : ''}
+                 ${audioBtn}
+               </div>`
+            : '';
+          col1 = `
+            <div>
+              <input
+                type="text"
+                data-idx="${idx}"
+                value="${escapeHtml(row.input)}"
+                placeholder="Nhập tiếng Anh..."
+                autocomplete="off"
+                class="fill-input w-full px-3 py-2 rounded-xl text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+              ${revealAnswer}
+            </div>
+          `;
+        } else {
+          const showIpaNow = fillShowIpa || row.status !== 'pending';
+          col1 = `
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-bold text-slate-900 dark:text-white">${escapeHtml(row.word.en)}</div>
+                ${showIpaNow && row.word.ipa ? `<div class="text-xs text-slate-400 mt-0.5">${escapeHtml(row.word.ipa)}</div>` : ''}
+              </div>
+              ${audioBtn}
+            </div>
+          `;
+        }
+
+        // Column 2: Loại từ & Nghĩa tiếng Việt
+        // STRICT RULE: When blankSide === 'vi', HIDE POS badge & hint completely!
+        let col2 = '';
+        if (row.blankSide === 'vi') {
+          const revealAnswer = row.status !== 'pending'
+            ? `<div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                 <span class="px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-brand-700 dark:text-brand-300 font-bold">${escapeHtml(row.word.pos)}</span>
+                 <span class="font-semibold text-slate-800 dark:text-slate-200">${escapeHtml(row.word.vi)}</span>
+               </div>`
+            : '';
+          col2 = `
+            <div>
+              <input
+                type="text"
+                data-idx="${idx}"
+                value="${escapeHtml(row.input)}"
+                placeholder="Nhập nghĩa tiếng Việt..."
+                autocomplete="off"
+                class="fill-input w-full px-3 py-2 rounded-xl text-sm border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+              ${revealAnswer}
+            </div>
+          `;
+        } else {
+          col2 = `
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">${escapeHtml(row.word.pos)}</span>
+              <span class="text-sm font-medium text-slate-800 dark:text-slate-200">${escapeHtml(row.word.vi)}</span>
+            </div>
+          `;
+        }
+
+        // Column 3: Kiểm tra
+        let actionHtml = `<button type="button" data-check="${idx}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90">Chấm</button>`;
+        if (row.status === 'correct') {
+          actionHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">✓ Đúng</span>`;
+        } else if (row.status === 'wrong') {
+          actionHtml = `<div class="flex flex-col items-center gap-1"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300">✕ Sai</span><button type="button" data-check="${idx}" class="text-[11px] font-semibold text-brand-600 hover:underline">Chấm lại</button></div>`;
+        }
+
+        tr.innerHTML = `
+          <td class="py-3 px-3 text-center text-xs font-bold text-slate-400 align-top pt-4">${idx + 1}</td>
+          <td class="py-3 px-4 align-top">${col1}</td>
+          <td class="py-3 px-4 align-top">${col2}</td>
+          <td class="py-3 px-3 text-center align-middle">${actionHtml}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Events
+      tbody.querySelectorAll('.fill-input').forEach(inp => {
+        inp.addEventListener('input', e => {
+          const i = Number(e.target.dataset.idx);
+          fillRows[i].input = e.target.value;
+        });
+        inp.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            const i = Number(e.target.dataset.idx);
+            gradeFillRow(i);
+            renderFillTable();
+            const nextInp = tbody.querySelector(`.fill-input[data-idx="${i + 1}"]`);
+            if (nextInp) nextInp.focus();
+          }
+        });
+      });
+
+      tbody.querySelectorAll('[data-check]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.check);
+          gradeFillRow(i);
+          renderFillTable();
+        });
+      });
+
+      tbody.querySelectorAll('[data-speak]').forEach(btn => {
+        btn.addEventListener('click', () => speak(btn.dataset.speak));
+      });
+
+      updateFillStats();
+    }
+
+    function gradeFillRow(idx) {
+      const row = fillRows[idx];
+      if (!row) return;
+      let ok = false;
+      if (row.blankSide === 'en') {
+        ok = cleanEnglish(row.input) === cleanEnglish(row.word.en) && cleanEnglish(row.input) !== '';
+      } else {
+        ok = isVietnameseMatch(row.input, row.word.vi);
+      }
+
+      row.status = ok ? 'correct' : 'wrong';
+      if (ok) {
+        if (globalScope === 'missed' && fillAutoClearMissed) {
+          removeMissed(row.word.id);
+        }
+      } else {
+        addMissed(row.word.id);
+      }
+    }
+
+    function updateFillStats() {
+      const total = fillRows.length;
+      const correct = fillRows.filter(r => r.status === 'correct').length;
+      const wrong = fillRows.filter(r => r.status === 'wrong').length;
+      const pending = total - correct - wrong;
+      const graded = correct + wrong;
+      const acc = graded > 0 ? Math.round((correct / graded) * 100) : 0;
+
+      document.getElementById('fill-stat-correct').textContent = correct;
+      document.getElementById('fill-stat-wrong').textContent = wrong;
+      document.getElementById('fill-stat-pending').textContent = pending;
+      document.getElementById('fill-stat-acc').textContent = `${acc}%`;
+
+      document.getElementById('fill-bar-correct').style.width = total ? `${(correct / total) * 100}%` : '0%';
+      document.getElementById('fill-bar-wrong').style.width = total ? `${(wrong / total) * 100}%` : '0%';
+    }
+
+    // =========================================================================
+    // 5. TAB 2: GHÉP 3 CỘT (TRIAD) — 6 WORDS/ROUND
+    // =========================================================================
+    function initTriadRound() {
+      const pool = getActivePool();
+      const board = document.getElementById('triad-board');
+      const empty = document.getElementById('triad-empty');
+      const complete = document.getElementById('triad-complete');
+      complete.classList.add('hidden');
+
+      if (pool.length === 0) {
+        board.classList.add('hidden');
+        empty.classList.remove('hidden');
+        triadRound = [];
+        return;
+      }
+
+      board.classList.remove('hidden');
+      empty.classList.add('hidden');
+
+      triadRound = shuffle(pool).slice(0, 6);
+      triadSelection = { en: null, pos: null, vi: null };
+      triadMatched = 0;
+      triadCombo = 0;
+      triadErrors = 0;
+
+      document.getElementById('triad-matched').textContent = '0';
+      document.getElementById('triad-total').textContent = triadRound.length;
+      document.getElementById('triad-combo').textContent = '0';
+      document.getElementById('triad-errors').textContent = '0';
+
+      const colEn = document.getElementById('triad-col-en');
+      const colPos = document.getElementById('triad-col-pos');
+      const colVi = document.getElementById('triad-col-vi');
+      colEn.innerHTML = '';
+      colPos.innerHTML = '';
+      colVi.innerHTML = '';
+
+      const makeCard = (word, colType, text) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.col = colType;
+        btn.dataset.id = word.id;
+        btn.className = 'triad-card w-full p-3 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-brand-500 text-left transition-all';
+        btn.textContent = text;
+        btn.addEventListener('click', () => onTriadCardClick(colType, word, btn));
+        return btn;
+      };
+
+      shuffle(triadRound).forEach(w => colEn.appendChild(makeCard(w, 'en', w.en)));
+      shuffle(triadRound).forEach(w => colPos.appendChild(makeCard(w, 'pos', w.pos)));
+      shuffle(triadRound).forEach(w => colVi.appendChild(makeCard(w, 'vi', w.vi)));
+    }
+
+    function onTriadCardClick(colType, word, btn) {
+      if (btn.disabled) return;
+      document.querySelectorAll(`.triad-card[data-col="${colType}"]`).forEach(el => {
+        if (!el.disabled) el.classList.remove('ring-2', 'ring-brand-600', 'bg-brand-50', 'dark:bg-brand-900/40', 'border-brand-600');
+      });
+
+      triadSelection[colType] = { word, btn };
+      btn.classList.add('ring-2', 'ring-brand-600', 'bg-brand-50', 'dark:bg-brand-900/40', 'border-brand-600');
+
+      if (triadSelection.en && triadSelection.pos && triadSelection.vi) {
+        const { en, pos, vi } = triadSelection;
+        const posOk = pos.word.pos.trim().toLowerCase() === en.word.pos.trim().toLowerCase();
+        const sameWord = en.word.id === vi.word.id;
+
+        if (sameWord && posOk) {
+          [en.btn, pos.btn, vi.btn].forEach(b => {
+            b.disabled = true;
+            b.className = 'w-full p-3 rounded-xl text-sm font-semibold border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 opacity-65 cursor-default';
+          });
+          triadMatched++;
+          triadCombo++;
+          document.getElementById('triad-matched').textContent = triadMatched;
+          document.getElementById('triad-combo').textContent = triadCombo;
+          if (triadMatched === triadRound.length) {
+            document.getElementById('triad-complete-msg').textContent =
+              `Bạn đã ghép đúng ${triadRound.length} bộ từ với ${triadErrors} lần lỗi.`;
+            document.getElementById('triad-complete').classList.remove('hidden');
+          }
+        } else {
+          triadErrors++;
+          triadCombo = 0;
+          addMissed(en.word.id);
+          document.getElementById('triad-errors').textContent = triadErrors;
+          document.getElementById('triad-combo').textContent = '0';
+          [en.btn, pos.btn, vi.btn].forEach(b => {
+            b.classList.add('animate-shake', 'border-rose-500', 'ring-2', 'ring-rose-500');
+            setTimeout(() => {
+              b.classList.remove('animate-shake', 'border-rose-500', 'ring-2', 'ring-rose-500', 'ring-brand-600', 'bg-brand-50', 'dark:bg-brand-900/40', 'border-brand-600');
+            }, 380);
+          });
+        }
+        triadSelection = { en: null, pos: null, vi: null };
+      }
+    }
+
+    // =========================================================================
+    // 6. TAB 3: CARD QUIZ (FLASHCARD 3D & TRẮC NGHIỆM 4 ĐÁP ÁN)
+    // =========================================================================
+    function setQuizSubMode(mode) {
+      quizSubMode = mode;
+      const fcBtn = document.getElementById('quiz-mode-flashcard');
+      const mcqBtn = document.getElementById('quiz-mode-mcq');
+      const activeCls = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-sm';
+      const idleCls = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all text-slate-600 dark:text-slate-300';
+      fcBtn.className = mode === 'flashcard' ? activeCls : idleCls;
+      mcqBtn.className = mode === 'mcq' ? activeCls : idleCls;
+
+      document.getElementById('panel-flashcard').classList.toggle('hidden', mode !== 'flashcard');
+      document.getElementById('fc-toolbar-right').classList.toggle('hidden', mode !== 'flashcard');
+      document.getElementById('panel-mcq').classList.toggle('hidden', mode !== 'mcq');
+      document.getElementById('mcq-toolbar-right').classList.toggle('hidden', mode !== 'mcq');
+      document.getElementById('mcq-toolbar-right').classList.toggle('flex', mode === 'mcq');
+
+      if (mode === 'flashcard') initFlashcardDeck();
+      if (mode === 'mcq') nextMcqQuestion();
+    }
+
+    function initFlashcardDeck() {
+      fcDeck = shuffle(getActivePool());
+      fcIndex = 0;
+      fcFlipped = false;
+      renderFlashcard();
+    }
+
+    function renderFlashcard() {
+      const stage = document.getElementById('fc-stage');
+      const empty = document.getElementById('fc-empty');
+      if (fcDeck.length === 0) {
+        stage.classList.add('hidden');
+        empty.classList.remove('hidden');
+        document.getElementById('fc-counter').textContent = '0 / 0';
+        return;
+      }
+      stage.classList.remove('hidden');
+      empty.classList.add('hidden');
+
+      const w = fcDeck[fcIndex];
+      document.getElementById('fc-card-inner').classList.toggle('rotate-y-180', fcFlipped);
+      document.getElementById('fc-counter').textContent = `${fcIndex + 1} / ${fcDeck.length}`;
+      document.getElementById('fc-day-badge').textContent = w.day || '';
+      document.getElementById('fc-front-en').textContent = w.en;
+      document.getElementById('fc-front-ipa').textContent = fcShowIpa ? (w.ipa || '') : '';
+      document.getElementById('fc-back-pos').textContent = w.pos;
+      document.getElementById('fc-back-vi').textContent = w.vi;
+      document.getElementById('fc-back-ipa').textContent = w.ipa || '';
+      document.getElementById('fc-audio-btn').classList.toggle('hidden', !canSpeak);
+    }
+
+    function nextMcqQuestion() {
+      const pool = getActivePool();
+      const card = document.getElementById('mcq-card');
+      const empty = document.getElementById('mcq-empty');
+      if (pool.length === 0) {
+        card.classList.add('hidden');
+        empty.classList.remove('hidden');
+        mcqCurrent = null;
+        return;
+      }
+      card.classList.remove('hidden');
+      empty.classList.add('hidden');
+
+      mcqCurrent = pool[Math.floor(Math.random() * pool.length)];
+      mcqAnswered = false;
+
+      // Distractors from full vocab if active pool < 4
+      const distractorPool = (pool.length >= 4 ? pool : state.vocab).filter(w => w.id !== mcqCurrent.id);
+      const distractors = shuffle(distractorPool).slice(0, 3);
+      mcqOptions = shuffle([mcqCurrent, ...distractors]);
+
+      document.getElementById('mcq-day-badge').textContent = mcqCurrent.day || '';
+      const qEl = document.getElementById('mcq-question');
+      const subEl = document.getElementById('mcq-sub');
+
+      if (mcqDirection === 'en-vi') {
+        qEl.textContent = mcqCurrent.en;
+        subEl.innerHTML = `${mcqCurrent.ipa ? `<span>${escapeHtml(mcqCurrent.ipa)}</span>` : ''} ${canSpeak ? `<button type="button" onclick="speak('${escapeHtml(mcqCurrent.en).replace(/&#39;/g, "\\'")}')" class="text-brand-600 hover:underline font-semibold">🔊 Nghe</button>` : ''}`;
+      } else {
+        qEl.textContent = mcqCurrent.vi;
+        subEl.innerHTML = `<span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-xs font-bold">${escapeHtml(mcqCurrent.pos)}</span>`;
+      }
+
+      const optsEl = document.getElementById('mcq-options');
+      optsEl.innerHTML = '';
+      mcqOptions.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.idx = i;
+        btn.className = 'mcq-opt p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-brand-500 text-left transition-all flex items-start gap-3';
+        const label = mcqDirection === 'en-vi' ? opt.vi : opt.en;
+        const sub = mcqDirection === 'en-vi' ? opt.pos : (opt.ipa || '');
+        btn.innerHTML = `
+          <span class="w-6 h-6 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+          <div>
+            <div class="font-semibold text-sm sm:text-base text-slate-900 dark:text-white">${escapeHtml(label)}</div>
+            ${sub ? `<div class="text-xs text-slate-400 mt-0.5">${escapeHtml(sub)}</div>` : ''}
+          </div>
+        `;
+        btn.addEventListener('click', () => selectMcqOption(i));
+        optsEl.appendChild(btn);
+      });
+    }
+
+    function selectMcqOption(idx) {
+      if (mcqAnswered || !mcqCurrent) return;
+      mcqAnswered = true;
+      const chosen = mcqOptions[idx];
+      const isOk = chosen.id === mcqCurrent.id;
+
+      if (isOk) {
+        mcqCorrect++;
+        if (globalScope === 'missed') removeMissed(mcqCurrent.id);
+      } else {
+        mcqWrong++;
+        addMissed(mcqCurrent.id);
+      }
+
+      document.getElementById('mcq-correct').textContent = mcqCorrect;
+      document.getElementById('mcq-wrong').textContent = mcqWrong;
+
+      document.querySelectorAll('.mcq-opt').forEach((btn, i) => {
+        btn.disabled = true;
+        const opt = mcqOptions[i];
+        if (opt.id === mcqCurrent.id) {
+          btn.className = 'mcq-opt p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-left flex items-start gap-3';
+        } else if (i === idx && !isOk) {
+          btn.className = 'mcq-opt p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-left flex items-start gap-3';
+        } else {
+          btn.className = 'mcq-opt p-4 rounded-2xl border border-slate-200 dark:border-slate-800 opacity-50 text-left flex items-start gap-3';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 7. TAB 4: KHO TỪ & NHẬP NHANH
+    // =========================================================================
+    function renderBank() {
+      // Pill styles
+      document.querySelectorAll('.bank-pill').forEach(btn => {
+        const active = btn.dataset.filter === bankFilter;
+        btn.className = active
+          ? 'bank-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white'
+          : 'bank-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+      });
+
+      const q = (document.getElementById('bank-search').value || '').toLowerCase().trim();
+      const filtered = state.vocab.filter(w => {
+        if (bankFilter === 'missed' && !isMissed(w.id)) return false;
+        if (bankFilter === 'custom' && ['Day 13', 'Day 15', 'Day 17'].includes(w.day)) return false;
+        if (['Day 13', 'Day 15', 'Day 17'].includes(bankFilter) && w.day !== bankFilter) return false;
+        if (!q) return true;
+        return (
+          w.en.toLowerCase().includes(q) ||
+          w.vi.toLowerCase().includes(q) ||
+          (w.ipa || '').toLowerCase().includes(q)
+        );
+      });
+
+      document.getElementById('bank-showing-count').textContent = filtered.length;
+      const tbody = document.getElementById('bank-tbody');
+      tbody.innerHTML = '';
+
+      filtered.forEach((w, i) => {
+        const missed = isMissed(w.id);
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 dark:hover:bg-slate-800/50';
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 text-center text-xs text-slate-400">${i + 1}</td>
+          <td class="py-2.5 px-3">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-slate-900 dark:text-white">${escapeHtml(w.en)}</span>
+              ${canSpeak ? `<button type="button" data-speak="${escapeHtml(w.en)}" class="text-xs text-brand-600 hover:underline">🔊</button>` : ''}
+            </div>
+          </td>
+          <td class="py-2.5 px-3 text-xs text-slate-500 dark:text-slate-400 font-mono">${escapeHtml(w.ipa || '')}</td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-xs font-bold">${escapeHtml(w.pos)}</span></td>
+          <td class="py-2.5 px-3 text-slate-700 dark:text-slate-300">${escapeHtml(w.vi)}</td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-brand-700 dark:text-brand-300 whitespace-nowrap">${escapeHtml(w.day || 'Tự thêm')}</span></td>
+          <td class="py-2.5 px-3 text-center">
+            <div class="inline-flex items-center gap-1">
+              <button type="button" data-toggle-miss="${w.id}" title="${missed ? 'Bỏ đánh dấu sai' : 'Đánh dấu từ sai'}" class="p-1.5 rounded-lg text-xs hover:bg-slate-100 dark:hover:bg-slate-700 ${missed ? 'text-amber-500' : 'text-slate-300 dark:text-slate-600'}">★</button>
+              <button type="button" data-edit="${w.id}" title="Chỉnh sửa" class="px-2 py-1 rounded-lg text-xs font-semibold text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/30">Sửa</button>
+              <button type="button" data-del="${w.id}" title="Xóa" class="px-2 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40">Xóa</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('[data-speak]').forEach(b => b.onclick = () => speak(b.dataset.speak));
+      tbody.querySelectorAll('[data-toggle-miss]').forEach(b => {
+        b.onclick = () => {
+          const id = Number(b.dataset.toggleMiss);
+          if (isMissed(id)) removeMissed(id);
+          else addMissed(id);
+          renderBank();
+        };
+      });
+      tbody.querySelectorAll('[data-edit]').forEach(b => {
+        b.onclick = () => openEditModal(Number(b.dataset.edit));
+      });
+      tbody.querySelectorAll('[data-del]').forEach(b => {
+        b.onclick = () => {
+          const id = Number(b.dataset.del);
+          const w = state.vocab.find(x => x.id === id);
+          if (!w) return;
+          state.vocab = state.vocab.filter(x => x.id !== id);
+          removeMissed(id);
+          saveState();
+          renderBank();
+          showToast(`Đã xóa từ "${w.en}"`, 'info');
+        };
+      });
+    }
+
+    function openEditModal(id) {
+      const w = state.vocab.find(x => x.id === id);
+      if (!w) return;
+      document.getElementById('edit-id').value = w.id;
+      document.getElementById('edit-en').value = w.en;
+      document.getElementById('edit-ipa').value = w.ipa || '';
+      document.getElementById('edit-pos').value = w.pos;
+      document.getElementById('edit-vi').value = w.vi;
+      document.getElementById('edit-day').value = w.day || 'Tự thêm';
+      const modal = document.getElementById('edit-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('edit-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function parseBulkText(raw) {
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      let nextId = getNextId();
+
+      for (const line of lines) {
+        let en = '', vi = '', pos = 'n', ipa = '', day = 'Tự thêm';
+        if (line.includes('|')) {
+          const parts = line.split('|').map(p => p.trim());
+          en = parts[0] || '';
+          vi = parts[1] || '';
+          pos = parts[2] || 'n';
+          ipa = parts[3] || '';
+          day = parts[4] || 'Tự thêm';
+        } else if (line.includes('\t')) {
+          const parts = line.split('\t').map(p => p.trim());
+          en = parts[0] || '';
+          let def = parts[1] || '';
+          const m = def.match(/^(n|v|adj|adv|prep|conj|phrV)\.\s*(.+)$/i);
+          if (m) {
+            pos = m[1];
+            vi = m[2].trim();
+          } else {
+            vi = def;
+          }
+        }
+        if (en && vi) {
+          parsed.push({ id: nextId++, en, ipa, pos, vi, day });
+        }
+      }
+      return parsed;
+    }
+
+    function getExportText() {
+      return state.vocab
+        .map(w => `${w.en} | ${w.vi} | ${w.pos}${w.ipa ? ` | ${w.ipa}` : ''} | ${w.day || 'Tự thêm'}`)
+        .join('\n');
+    }
+
+    // =========================================================================
+    // 8. BIND EVENTS & INIT
+    // =========================================================================
+    function bindEvents() {
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+      });
+
+      document.getElementById('global-scope-all').addEventListener('click', () => setGlobalScope('all'));
+      document.getElementById('global-scope-missed').addEventListener('click', () => setGlobalScope('missed'));
+
+      document.querySelectorAll('.switch-to-all-btn').forEach(btn => {
+        btn.addEventListener('click', () => setGlobalScope('all'));
+      });
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+      });
+
+      // Tab 1 events
+      document.getElementById('fill-direction').addEventListener('change', e => {
+        fillDirection = e.target.value;
+        generateFillRound();
+      });
+      document.getElementById('fill-show-ipa').addEventListener('change', e => {
+        fillShowIpa = e.target.checked;
+        renderFillTable();
+      });
+      document.getElementById('fill-auto-clear-missed').addEventListener('change', e => {
+        fillAutoClearMissed = e.target.checked;
+      });
+      document.getElementById('btn-fill-new').addEventListener('click', generateFillRound);
+      document.getElementById('btn-fill-reset-round').addEventListener('click', resetFillRound);
+      document.getElementById('btn-fill-check-all').addEventListener('click', () => {
+        if (fillRows.length === 0) return;
+        fillRows.forEach((_, i) => gradeFillRow(i));
+        renderFillTable();
+        showToast('Đã chấm tất cả các dòng!', 'success');
+      });
+
+      // Tab 2 events
+      document.getElementById('btn-triad-new').addEventListener('click', initTriadRound);
+      document.getElementById('btn-triad-again').addEventListener('click', initTriadRound);
+
+      // Tab 3 events
+      document.getElementById('quiz-mode-flashcard').addEventListener('click', () => setQuizSubMode('flashcard'));
+      document.getElementById('quiz-mode-mcq').addEventListener('click', () => setQuizSubMode('mcq'));
+      document.getElementById('fc-show-ipa').addEventListener('change', e => {
+        fcShowIpa = e.target.checked;
+        renderFlashcard();
+      });
+      document.getElementById('btn-fc-shuffle').addEventListener('click', () => {
+        fcDeck = shuffle(fcDeck);
+        fcIndex = 0;
+        fcFlipped = false;
+        renderFlashcard();
+        showToast('Đã xáo trộn bộ thẻ', 'info');
+      });
+      document.getElementById('fc-card-wrapper').addEventListener('click', e => {
+        if (e.target.closest('#fc-audio-btn')) return;
+        fcFlipped = !fcFlipped;
+        renderFlashcard();
+      });
+      document.getElementById('fc-audio-btn').addEventListener('click', e => {
+        e.stopPropagation();
+        if (fcDeck[fcIndex]) speak(fcDeck[fcIndex].en);
+      });
+      document.getElementById('btn-fc-prev').addEventListener('click', () => {
+        if (!fcDeck.length) return;
+        fcIndex = (fcIndex - 1 + fcDeck.length) % fcDeck.length;
+        fcFlipped = false;
+        renderFlashcard();
+      });
+      document.getElementById('btn-fc-next').addEventListener('click', () => {
+        if (!fcDeck.length) return;
+        fcIndex = (fcIndex + 1) % fcDeck.length;
+        fcFlipped = false;
+        renderFlashcard();
+      });
+      document.getElementById('btn-fc-missed').addEventListener('click', () => {
+        if (!fcDeck[fcIndex]) return;
+        addMissed(fcDeck[fcIndex].id);
+        showToast(`Đã lưu "${fcDeck[fcIndex].en}" vào Từ làm sai`, 'warning');
+        fcIndex = (fcIndex + 1) % fcDeck.length;
+        fcFlipped = false;
+        renderFlashcard();
+      });
+      document.getElementById('btn-fc-known').addEventListener('click', () => {
+        if (!fcDeck[fcIndex]) return;
+        removeMissed(fcDeck[fcIndex].id);
+        showToast(`Đã đánh dấu thuộc "${fcDeck[fcIndex].en}"`, 'success');
+        fcIndex = (fcIndex + 1) % fcDeck.length;
+        fcFlipped = false;
+        renderFlashcard();
+      });
+
+      document.getElementById('mcq-direction').addEventListener('change', e => {
+        mcqDirection = e.target.value;
+        nextMcqQuestion();
+      });
+      document.getElementById('btn-mcq-next').addEventListener('click', nextMcqQuestion);
+
+      // Keyboard shortcuts for Card Quiz
+      document.addEventListener('keydown', e => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (activeTab !== 'quiz') return;
+
+        if (quizSubMode === 'flashcard' && fcDeck.length > 0) {
+          if (e.code === 'Space') {
+            e.preventDefault();
+            fcFlipped = !fcFlipped;
+            renderFlashcard();
+          } else if (e.key === 'ArrowRight') {
+            fcIndex = (fcIndex + 1) % fcDeck.length;
+            fcFlipped = false;
+            renderFlashcard();
+          } else if (e.key === 'ArrowLeft') {
+            fcIndex = (fcIndex - 1 + fcDeck.length) % fcDeck.length;
+            fcFlipped = false;
+            renderFlashcard();
+          }
+        } else if (quizSubMode === 'mcq' && mcqCurrent) {
+          if (['1', '2', '3', '4'].includes(e.key)) {
+            selectMcqOption(Number(e.key) - 1);
+          } else if (e.key === 'Enter' && mcqAnswered) {
+            nextMcqQuestion();
+          }
+        }
+      });
+
+      // Tab 4 events
+      document.getElementById('bank-search').addEventListener('input', renderBank);
+      document.querySelectorAll('.bank-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          bankFilter = btn.dataset.filter;
+          renderBank();
+        });
+      });
+
+      document.getElementById('btn-bulk-merge').addEventListener('click', () => {
+        const parsed = parseBulkText(document.getElementById('bulk-textarea').value);
+        if (!parsed.length) {
+          showToast('Không tìm thấy dòng hợp lệ nào', 'error');
+          return;
+        }
+        const existingSet = new Set(state.vocab.map(w => w.en.toLowerCase()));
+        let added = 0;
+        parsed.forEach(item => {
+          if (!existingSet.has(item.en.toLowerCase())) {
+            state.vocab.push(item);
+            existingSet.add(item.en.toLowerCase());
+            added++;
+          }
+        });
+        saveState();
+        renderBank();
+        document.getElementById('bulk-textarea').value = '';
+        showToast(`Đã thêm gộp ${added} từ mới (bỏ qua từ trùng)`, 'success');
+      });
+
+      document.getElementById('btn-bulk-replace').addEventListener('click', () => {
+        const parsed = parseBulkText(document.getElementById('bulk-textarea').value);
+        if (!parsed.length) {
+          showToast('Không tìm thấy dòng hợp lệ nào', 'error');
+          return;
+        }
+        showConfirm(
+          'Thay thế toàn bộ kho từ?',
+          `Kho hiện tại (${state.vocab.length} từ) sẽ bị thay thế hoàn toàn bằng ${parsed.length} từ vừa nhập.`,
+          () => {
+            state.vocab = parsed;
+            state.missedIds = [];
+            saveState();
+            renderBank();
+            generateFillRound();
+            document.getElementById('bulk-textarea').value = '';
+            showToast(`Đã thay thế kho bằng ${parsed.length} từ`, 'success');
+          }
+        );
+      });
+
+      document.getElementById('single-add-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const en = document.getElementById('add-en').value.trim();
+        const vi = document.getElementById('add-vi').value.trim();
+        const pos = document.getElementById('add-pos').value.trim();
+        const ipa = document.getElementById('add-ipa').value.trim();
+        if (!en || !vi || !pos) return;
+        if (state.vocab.some(w => w.en.toLowerCase() === en.toLowerCase())) {
+          showToast(`Từ "${en}" đã có trong kho!`, 'warning');
+          return;
+        }
+        state.vocab.unshift({ id: getNextId(), en, ipa, pos, vi, day: 'Tự thêm' });
+        saveState();
+        renderBank();
+        e.target.reset();
+        showToast(`Đã thêm "${en}" vào kho`, 'success');
+      });
+
+      document.getElementById('btn-bank-copy').addEventListener('click', () => {
+        const txt = getExportText();
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Đã sao chép danh sách (.txt)', 'success');
+        } catch (err) {
+          showToast('Không thể sao chép tự động', 'error');
+        }
+        ta.remove();
+      });
+
+      document.getElementById('btn-bank-download').addEventListener('click', () => {
+        const blob = new Blob([getExportText()], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'vocabtriad_120_tu.txt';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Đã tải xuống vocabtriad_120_tu.txt', 'success');
+      });
+
+      document.getElementById('btn-bank-restore').addEventListener('click', () => {
+        showConfirm(
+          'Khôi phục mặc định (120 từ)?',
+          'Toàn bộ từ tự thêm và chỉnh sửa sẽ được đặt lại về đúng 120 từ mặc định (Day 13, 15, 17).',
+          () => {
+            state.vocab = DEFAULT_VOCAB.map(w => ({ ...w }));
+            state.missedIds = [];
+            saveState();
+            renderBank();
+            generateFillRound();
+            showToast('Đã khôi phục 120 từ mặc định (Day 13, 15, 17)', 'success');
+          }
+        );
+      });
+
+      // Edit modal events
+      document.getElementById('edit-close-btn').addEventListener('click', closeEditModal);
+      document.getElementById('edit-cancel-btn').addEventListener('click', closeEditModal);
+      document.getElementById('edit-word-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = Number(document.getElementById('edit-id').value);
+        const w = state.vocab.find(x => x.id === id);
+        if (!w) return;
+        w.en = document.getElementById('edit-en').value.trim();
+        w.ipa = document.getElementById('edit-ipa').value.trim();
+        w.pos = document.getElementById('edit-pos').value.trim();
+        w.vi = document.getElementById('edit-vi').value.trim();
+        w.day = document.getElementById('edit-day').value.trim() || 'Tự thêm';
+        saveState();
+        closeEditModal();
+        renderBank();
+        showToast(`Đã cập nhật từ "${w.en}"`, 'success');
+      });
+    }
+
+    // Boot
+    (function init() {
+      applyTheme(state.theme);
+      updateGlobalScopeUI();
+      updateHeaderCounts();
+      bindEvents();
+      setActiveTab('fill');
+      setQuizSubMode('flashcard');
+      generateFillRound();
+    })();
+  </script>
+</body>
+</html>
